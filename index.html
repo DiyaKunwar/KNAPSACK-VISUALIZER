@@ -1,0 +1,1445 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Knapsack Algorithm Visualizer</title>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#07090f;--bg2:#0d1120;--bg3:#141928;--bg4:#1b2236;--bg5:#222d46;
+  --border:#263050;--border2:#3a4d80;
+  --text:#eef1ff;--text2:#c0cbec;--text3:#7a8ec0;--text4:#4a5880;
+  --blue:#6ec6ff;--amber:#ffd06a;--cyan:#00efc0;
+  --red:#ff8a8a;--purple:#d4b8ff;--green:#68f5a0;--orange:#ffb060;
+  --mono:'Courier New',Courier,monospace;
+  --sans:-apple-system,BlinkMacSystemFont,'Segoe UI','Helvetica Neue',Arial,sans-serif;
+  --radius:6px;--trans:200ms ease;
+}
+html,body{height:100%;overflow:hidden;}
+body{background:var(--bg);color:var(--text);font-family:var(--sans);display:flex;flex-direction:column;}
+
+/* TOP BAR */
+.topbar{flex-shrink:0;display:flex;align-items:center;background:var(--bg2);border-bottom:2px solid var(--border2);padding:0 20px;height:48px;gap:16px;}
+.topbar-title{font-family:var(--mono);font-size:14px;font-weight:700;color:var(--text);letter-spacing:.08em;text-transform:uppercase;}
+.topbar-badge{font-family:var(--mono);font-size:11px;font-weight:700;padding:2px 9px;border-radius:3px;white-space:nowrap;}
+.topbar-status{margin-left:auto;font-family:var(--mono);font-size:12px;font-weight:700;padding:3px 12px;border-radius:4px;border:1px solid;}
+.status-idle{color:var(--text3);border-color:var(--border2);background:transparent;}
+.status-ready{color:var(--cyan);border-color:var(--cyan);background:rgba(0,239,192,.1);}
+.status-playing{color:var(--green);border-color:var(--green);background:rgba(104,245,160,.1);}
+.status-paused{color:var(--amber);border-color:var(--amber);background:rgba(255,208,106,.1);}
+.status-done{color:var(--purple);border-color:var(--purple);background:rgba(212,184,255,.1);}
+
+/* MAIN LAYOUT */
+.main{flex:1;min-height:0;display:grid;grid-template-columns:420px 1fr;}
+@media(max-width:980px){.main{grid-template-columns:1fr;grid-template-rows:auto 1fr;}}
+
+/* LEFT PANEL */
+.left{background:var(--bg2);border-right:2px solid var(--border2);display:flex;flex-direction:column;overflow-y:auto;overflow-x:hidden;}
+.left::-webkit-scrollbar{width:4px;}
+.left::-webkit-scrollbar-thumb{background:var(--border2);border-radius:2px;}
+.panel{border-bottom:1px solid var(--border);padding:16px 20px;}
+.panel-title{font-family:var(--mono);font-size:10px;font-weight:700;color:var(--text3);letter-spacing:.16em;text-transform:uppercase;margin-bottom:12px;display:flex;align-items:center;gap:8px;}
+.panel-title::after{content:'';flex:1;height:1px;background:var(--border);}
+
+/* INPUT */
+.inp-row{display:flex;align-items:center;gap:8px;margin-bottom:10px;}
+.inp-lbl{font-size:13px;color:var(--text2);white-space:nowrap;min-width:70px;}
+textarea.inp-ta,input.inp-text{flex:1;font-family:var(--mono);font-size:12px;background:var(--bg3);color:var(--text);border:1px solid var(--border2);border-radius:var(--radius);padding:7px 10px;outline:none;resize:vertical;}
+textarea.inp-ta{height:60px;resize:vertical;}
+textarea.inp-ta:focus,input.inp-text:focus{border-color:var(--blue);}
+
+/* PRESETS */
+.preset-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px;}
+.preset-btn{font-family:var(--mono);font-size:11px;font-weight:600;padding:7px 8px;border-radius:var(--radius);cursor:pointer;background:var(--bg3);border:1px solid var(--border2);color:var(--text2);transition:all .12s;text-align:left;line-height:1.3;}
+.preset-btn:hover{background:var(--bg4);border-color:var(--blue);color:var(--blue);}
+
+/* SPEED SLIDER */
+.spd-row{display:flex;align-items:center;gap:10px;}
+.spd-lbl{font-size:12px;color:var(--text3);white-space:nowrap;}
+input[type=range]{-webkit-appearance:none;appearance:none;flex:1;background:var(--bg3);height:5px;border-radius:3px;outline:none;border:1px solid var(--border2);cursor:pointer;}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;border-radius:50%;background:var(--blue);cursor:pointer;border:2px solid var(--bg2);}
+.spd-val{font-family:var(--mono);font-size:14px;font-weight:700;color:var(--blue);min-width:38px;text-align:right;}
+
+/* BUTTONS */
+.btns{display:flex;gap:6px;flex-wrap:wrap;}
+.btn{font-family:var(--mono);font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;padding:8px 13px;border-radius:var(--radius);cursor:pointer;border:1px solid var(--border2);background:var(--bg3);color:var(--text);transition:all .12s;display:flex;align-items:center;gap:5px;white-space:nowrap;}
+.btn:hover{background:var(--bg4);border-color:var(--text3);}
+.btn:active{transform:scale(.97);}
+.btn:disabled{opacity:.28;cursor:not-allowed;transform:none;}
+.b-blue{background:rgba(110,198,255,.14);border-color:rgba(110,198,255,.5);color:var(--blue);}
+.b-blue:hover{background:rgba(110,198,255,.24);}
+.b-green{background:rgba(104,245,160,.13);border-color:rgba(104,245,160,.4);color:var(--green);}
+.b-green:hover{background:rgba(104,245,160,.23);}
+.b-red{background:rgba(255,138,138,.13);border-color:rgba(255,138,138,.4);color:var(--red);}
+.b-red:hover{background:rgba(255,138,138,.23);}
+.b-amber{background:rgba(255,208,106,.13);border-color:rgba(255,208,106,.4);color:var(--amber);}
+.b-amber:hover{background:rgba(255,208,106,.23);}
+.b-purple{background:rgba(212,184,255,.13);border-color:rgba(212,184,255,.4);color:var(--purple);}
+.b-purple:hover{background:rgba(212,184,255,.23);}
+
+/* STEP COUNTER */
+.step-counter{font-family:var(--mono);font-size:24px;font-weight:700;color:var(--text);margin-bottom:4px;}
+.step-bar-wrap{background:var(--bg3);border-radius:3px;height:6px;border:1px solid var(--border);overflow:hidden;margin-bottom:6px;}
+.step-bar-fill{height:100%;border-radius:3px;transition:width .25s;background:linear-gradient(90deg,var(--blue),var(--cyan));}
+.step-phase{font-family:var(--mono);font-size:13px;font-weight:700;color:var(--cyan);}
+
+/* STATS */
+.stats-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+.stat-box{background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius);padding:10px 12px;}
+.stat-lbl{font-size:11px;color:var(--text3);font-weight:600;letter-spacing:.06em;text-transform:uppercase;margin-bottom:3px;}
+.stat-val{font-family:var(--mono);font-size:22px;font-weight:700;color:var(--text);}
+.stat-val.v-blue{color:var(--blue);}
+.stat-val.v-amber{color:var(--amber);}
+.stat-val.v-green{color:var(--green);}
+.stat-val.v-cyan{color:var(--cyan);}
+.stat-val.v-purple{color:var(--purple);}
+
+/* PSEUDOCODE */
+.pc-section-lbl{font-family:var(--mono);font-size:10px;color:var(--text3);margin-bottom:4px;letter-spacing:.06em;font-weight:700;text-transform:uppercase;}
+.pc-wrap{background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius);overflow-y:auto;max-height:260px;margin-bottom:12px;}
+.pc-wrap::-webkit-scrollbar{width:3px;}
+.pc-wrap::-webkit-scrollbar-thumb{background:var(--border2);}
+.pc-line{display:flex;align-items:flex-start;gap:0;padding:3px 0;cursor:default;position:relative;transition:background var(--trans);}
+.pc-line:hover{background:rgba(255,255,255,.04);}
+.pc-line.pc-active{background:rgba(110,198,255,.22)!important;border-left:3px solid var(--blue);}
+.pc-line.pc-active .pc-num{color:var(--blue);}
+.pc-line.pc-active .pc-code{color:var(--text);font-weight:700;}
+.pc-num{font-family:var(--mono);font-size:12px;color:var(--text4);min-width:30px;padding:0 6px;text-align:right;flex-shrink:0;user-select:none;}
+.pc-code{font-family:var(--mono);font-size:12px;color:var(--text2);padding:0 8px 0 0;line-height:1.7;flex:1;}
+.pc-line[data-tip]:hover::after{content:attr(data-tip);position:absolute;left:100%;top:50%;transform:translateY(-50%);background:#1a2040;border:1px solid var(--border2);border-radius:5px;color:var(--text2);font-family:var(--sans);font-size:11px;padding:5px 10px;white-space:nowrap;z-index:100;margin-left:6px;pointer-events:none;max-width:260px;white-space:normal;line-height:1.4;}
+
+/* HISTORY */
+.hist-wrap{overflow-y:auto;max-height:200px;border:1px solid var(--border);border-radius:var(--radius);}
+.hist-wrap::-webkit-scrollbar{width:3px;}
+.hist-wrap::-webkit-scrollbar-thumb{background:var(--border2);}
+.hist-tbl{width:100%;border-collapse:collapse;font-family:var(--mono);font-size:11px;}
+.hist-tbl th{background:var(--bg4);color:var(--text3);font-size:10px;letter-spacing:.08em;text-transform:uppercase;padding:5px 8px;border-bottom:1px solid var(--border);position:sticky;top:0;z-index:2;}
+.hist-tbl td{padding:5px 8px;border-bottom:1px solid rgba(38,48,80,.5);color:var(--text2);cursor:pointer;transition:background .1s;}
+.hist-tbl tr:hover td{background:rgba(255,255,255,.04);}
+.hist-tbl tr.h-cur td{background:rgba(110,198,255,.15);}
+.hist-tbl td.h-sort{color:var(--blue);}
+.hist-tbl td.h-frac{color:var(--cyan);}
+.hist-tbl td.h-zero{color:var(--amber);}
+.hist-tbl td.h-both{color:var(--green);}
+.hist-tbl td.h-bt{color:var(--purple);}
+
+/* EDUCATIONAL */
+.edu-section{border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;margin-bottom:8px;}
+.edu-toggle{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;background:var(--bg3);cursor:pointer;font-size:13px;font-weight:600;color:var(--text2);transition:background .12s;}
+.edu-toggle:hover{background:var(--bg4);}
+.edu-toggle .arrow{transition:transform .2s;font-size:10px;}
+.edu-toggle.open .arrow{transform:rotate(90deg);}
+.edu-body{display:none;padding:14px 16px;background:var(--bg);font-size:13px;color:var(--text2);line-height:1.75;}
+.edu-body.open{display:block;}
+.edu-body p{margin-bottom:10px;}
+.edu-body p:last-child{margin-bottom:0;}
+.edu-body strong{color:var(--text);}
+.key-concept{background:rgba(110,198,255,.08);border:1px solid rgba(110,198,255,.25);border-radius:var(--radius);padding:10px 13px;margin:10px 0;font-size:12px;color:var(--text2);line-height:1.65;}
+.key-concept .kc-title{color:var(--blue);font-weight:700;margin-bottom:5px;display:block;}
+.key-mistake{background:rgba(255,138,138,.08);border:1px solid rgba(255,138,138,.25);border-radius:var(--radius);padding:10px 13px;margin:10px 0;font-size:12px;color:var(--text2);line-height:1.65;}
+.key-mistake .km-title{color:var(--red);font-weight:700;margin-bottom:5px;display:block;}
+.worked{background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius);padding:12px 14px;margin:10px 0;font-size:12px;color:var(--text2);line-height:1.7;}
+.worked .w-title{color:var(--amber);font-weight:700;font-size:13px;margin-bottom:8px;display:block;}
+.worked code{display:block;background:var(--bg4);border:1px solid var(--border);border-radius:4px;padding:8px 10px;margin:6px 0;font-family:var(--mono);font-size:11px;white-space:pre;overflow-x:auto;}
+
+/* RIGHT PANEL */
+.right{display:flex;flex-direction:column;overflow:hidden;min-height:0;}
+.legend{flex-shrink:0;display:flex;align-items:center;flex-wrap:wrap;background:var(--bg2);border-bottom:1px solid var(--border);padding:7px 20px;gap:16px;}
+.lg-item{display:flex;align-items:center;gap:6px;}
+.lg-swatch{width:12px;height:12px;border-radius:3px;flex-shrink:0;}
+.lg-label{font-family:var(--mono);font-size:12px;font-weight:700;}
+.lg-desc{font-family:var(--mono);font-size:11px;color:var(--text2);}
+.viz-scroll{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;}
+.viz-scroll::-webkit-scrollbar{width:5px;}
+.viz-scroll::-webkit-scrollbar-thumb{background:var(--border2);border-radius:3px;}
+
+/* COLUMN LAYOUT */
+.cpair{display:grid;grid-template-columns:1fr 1fr;border-bottom:1px solid var(--border);}
+.col-a{border-right:1px solid var(--border);min-width:0;overflow:hidden;}
+.col-b{min-width:0;overflow:hidden;}
+.col-head{padding:10px 18px;display:flex;align-items:center;gap:8px;background:var(--bg2);border-bottom:1px solid var(--border);}
+.ch-title{font-family:var(--mono);font-size:14px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;}
+.ch-badge{font-family:var(--mono);font-size:11px;padding:3px 10px;border-radius:3px;font-weight:700;margin-left:auto;}
+.sec-lbl{padding:7px 18px;background:var(--bg2);border-bottom:1px solid var(--border);border-top:1px solid var(--border);font-family:var(--mono);font-size:10px;font-weight:700;color:var(--text3);letter-spacing:.15em;text-transform:uppercase;display:flex;align-items:center;gap:8px;}
+.sec-lbl::after{content:'';flex:1;height:1px;background:var(--border);}
+.vcell{padding:16px 18px;}
+
+/* ITEM TABLE */
+.itbl{width:100%;border-collapse:collapse;font-family:var(--mono);font-size:13px;}
+.itbl th{background:var(--bg3);color:var(--text2);font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;padding:7px 10px;border-bottom:1px solid var(--border);text-align:left;}
+.itbl td{padding:7px 10px;border-bottom:1px solid rgba(38,48,80,.5);color:var(--text2);transition:background .2s;}
+.itbl tr.r-cur td{background:rgba(0,239,192,.15);box-shadow:inset 0 0 0 1px rgba(0,239,192,.4);}
+.itbl tr.r-frac td{background:rgba(110,198,255,.2);color:var(--text);}
+.itbl tr.r-zero td{background:rgba(255,208,106,.2);color:var(--text);}
+.itbl tr.r-skip td{color:var(--red);opacity:.6;}
+.itbl tr.r-sorting td{background:rgba(110,198,255,.25);box-shadow:inset 0 0 0 1px var(--blue);}
+.itbl tr.r-swapping td{background:rgba(212,184,255,.3);box-shadow:inset 0 0 0 2px var(--purple);transition:background .15s;}
+.itbl td.t-ratio{color:var(--purple);font-weight:700;}
+.itbl td.t-frac{color:var(--blue);font-weight:700;}
+.itbl td.t-zero{color:var(--amber);font-weight:700;}
+
+/* SACK BAR */
+.sack-bg{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);padding:10px 12px;}
+
+/* FRAC BARS */
+.fbar-row{display:flex;align-items:center;gap:9px;font-family:var(--mono);font-size:12px;margin-bottom:6px;}
+.fbar-idx{width:18px;text-align:right;flex-shrink:0;font-weight:700;}
+.fbar-outer{flex:1;background:var(--bg3);border-radius:4px;height:22px;overflow:hidden;border:1px solid var(--border);}
+.fbar-fill{height:100%;border-radius:4px;display:flex;align-items:center;padding-left:6px;font-size:11px;font-weight:700;color:#fff;transition:width .25s;}
+.fbar-pct{min-width:42px;text-align:right;font-size:12px;}
+
+/* DP TABLE */
+.dp-wrap{font-family:var(--mono);font-size:13px;overflow:hidden;}
+.dp-scroll{overflow:auto;max-height:300px;border:1px solid var(--border);border-radius:var(--radius);}
+.dp-scroll::-webkit-scrollbar{height:4px;width:4px;}
+.dp-scroll::-webkit-scrollbar-thumb{background:var(--border2);}
+.dptbl{border-collapse:collapse;font-family:var(--mono);font-size:12px;}
+.dptbl th{background:var(--bg3);color:var(--text2);font-weight:700;position:sticky;top:0;z-index:2;padding:5px 7px;border:1px solid var(--border);text-align:center;min-width:32px;font-size:11px;}
+.dptbl .th-r{position:sticky;left:0;z-index:3;text-align:left;min-width:120px;font-size:11px;background:var(--bg2)!important;}
+.dptbl td{border:1px solid var(--border);padding:4px 6px;text-align:center;cursor:default;position:relative;font-size:11px;}
+.dptbl td[data-tip]:hover::after{content:attr(data-tip);position:absolute;bottom:110%;left:50%;transform:translateX(-50%);background:#0d1120;border:1px solid var(--border2);border-radius:6px;color:var(--text2);font-family:var(--sans);font-size:11px;padding:6px 10px;z-index:100;white-space:normal;line-height:1.5;width:200px;text-align:left;pointer-events:none;box-shadow:0 4px 16px rgba(0,0,0,.5);}
+.dptbl .td-r{background:var(--bg2)!important;color:var(--text2);font-size:11px;position:sticky;left:0;z-index:1;border-right:1px solid var(--border2);padding:4px 8px;text-align:left;min-width:120px;white-space:nowrap;}
+.dp-z{color:var(--text4);}
+.dp-done{background:rgba(255,208,106,.17);color:var(--amber);}
+.dp-cur{background:rgba(0,239,192,.34);color:var(--cyan);font-weight:700;box-shadow:inset 0 0 0 2px var(--cyan);}
+.dp-skip{background:rgba(110,198,255,.2);color:var(--blue);}
+.dp-take{background:rgba(104,245,160,.27);color:var(--green);font-weight:700;}
+.dp-bt{background:rgba(212,184,255,.27);color:var(--purple);font-weight:700;outline:1px dashed var(--purple);}
+.td-r.tdr-cur{background:rgba(0,239,192,.15)!important;color:var(--cyan)!important;font-weight:700;}
+.td-r.tdr-done{background:rgba(255,208,106,.12)!important;color:var(--amber)!important;}
+.td-r.tdr-bt{background:rgba(212,184,255,.17)!important;color:var(--purple)!important;font-weight:700;}
+
+/* SORT ANIMATION */
+.sort-items-row{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:8px;}
+.sort-item-chip{font-family:var(--mono);font-size:11px;font-weight:700;padding:5px 10px;border-radius:4px;border:1px solid var(--border2);background:var(--bg3);color:var(--text2);transition:all .25s;display:flex;flex-direction:column;align-items:center;gap:2px;min-width:52px;}
+.sort-item-chip.sic-comparing{background:rgba(212,184,255,.3);border-color:var(--purple);color:var(--purple);}
+.sort-item-chip.sic-swapping{background:rgba(0,239,192,.3);border-color:var(--cyan);color:var(--cyan);}
+.sort-item-chip.sic-sorted{background:rgba(104,245,160,.2);border-color:var(--green);color:var(--green);}
+.sort-item-chip .sic-ratio{font-size:10px;font-weight:900;}
+.sort-item-chip .sic-label{font-size:10px;color:inherit;opacity:.8;}
+.sort-phase-note{font-family:var(--mono);font-size:12px;padding:8px 12px;border-radius:var(--radius);margin-bottom:8px;border-left:3px solid var(--blue);background:rgba(110,198,255,.08);color:var(--text2);line-height:1.6;}
+
+/* STEP EXPLANATION */
+.exp-box{padding:16px 18px;border-bottom:1px solid var(--border);}
+.exp-header{font-family:var(--mono);font-size:10px;font-weight:700;color:var(--text3);letter-spacing:.15em;text-transform:uppercase;margin-bottom:10px;display:flex;align-items:center;gap:8px;}
+.exp-header::after{content:'';flex:1;height:1px;background:var(--border);}
+.exp-cols{display:grid;grid-template-columns:1fr 1fr;gap:0;}
+.exp-col{padding:0 14px;}
+.exp-col:first-child{border-right:1px solid var(--border);padding-left:0;}
+.exp-col:last-child{padding-right:0;}
+.exp-alg{font-family:var(--mono);font-size:11px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;margin-bottom:6px;}
+.exp-text{font-family:var(--mono);font-size:12px;color:var(--text);line-height:1.8;min-height:36px;}
+.exp-formula{margin-top:8px;padding:8px 12px;border-radius:4px;font-family:var(--mono);font-size:12px;border-left:3px solid;white-space:pre-wrap;line-height:1.65;}
+.ef-f{background:rgba(110,198,255,.09);border-color:var(--blue);color:var(--blue);}
+.ef-z{background:rgba(255,208,106,.09);border-color:var(--amber);color:var(--amber);}
+
+/* COUNTEREXAMPLE */
+.cex-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+.cex-col{background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius);padding:12px 14px;}
+.cex-col.cex-wrong{border-color:rgba(255,138,138,.4);}
+.cex-col.cex-right{border-color:rgba(104,245,160,.4);}
+.cex-head{font-family:var(--mono);font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;margin-bottom:8px;}
+.cex-wrong .cex-head{color:var(--red);}
+.cex-right .cex-head{color:var(--green);}
+.cex-body{font-family:var(--mono);font-size:11px;color:var(--text2);line-height:1.75;}
+.cex-val{font-family:var(--mono);font-size:20px;font-weight:700;margin-top:6px;}
+.cex-step{padding:4px 8px;border-radius:3px;margin-bottom:4px;font-size:11px;font-family:var(--mono);}
+.cex-step.cs-take{background:rgba(104,245,160,.15);color:var(--green);}
+.cex-step.cs-skip{background:rgba(255,138,138,.15);color:var(--red);}
+
+/* WORST CASE */
+.worst-callout{background:rgba(255,138,138,.08);border:1px solid rgba(255,138,138,.3);border-radius:var(--radius);padding:12px 14px;margin:10px 0;font-family:var(--mono);font-size:12px;color:var(--text2);line-height:1.75;}
+.worst-callout .wc-title{color:var(--red);font-weight:700;margin-bottom:6px;display:block;font-size:13px;}
+
+/* OVERLAP DEMO */
+.dp-overlap{background:rgba(212,184,255,.4)!important;color:var(--purple)!important;font-weight:700;outline:2px solid var(--purple)!important;}
+.dp-subprob-note{margin-bottom:10px;padding:10px 14px;border-radius:var(--radius);background:rgba(212,184,255,.08);border:1px solid rgba(212,184,255,.3);font-family:var(--mono);font-size:12px;color:var(--text2);line-height:1.7;}
+
+/* COMPARISON */
+.cmp-row{display:flex;align-items:center;gap:12px;margin-bottom:10px;font-family:var(--mono);font-size:13px;}
+.cmp-nm{width:100px;}
+.cmp-bw{flex:1;background:var(--bg3);border-radius:4px;height:28px;overflow:hidden;border:1px solid var(--border);}
+.cmp-bf{height:100%;border-radius:4px;transition:width .4s;display:flex;align-items:center;padding-left:8px;font-size:13px;font-weight:700;color:#fff;}
+.cmp-v{min-width:52px;text-align:right;font-weight:700;font-size:17px;}
+
+/* COMPLEXITY TABLE */
+.cx-tbl{width:100%;border-collapse:collapse;font-family:var(--mono);font-size:12px;margin-bottom:0;}
+.cx-tbl th{background:var(--bg4);color:var(--text3);font-size:10px;letter-spacing:.08em;text-transform:uppercase;padding:6px 10px;border:1px solid var(--border);text-align:left;}
+.cx-tbl td{padding:6px 10px;border:1px solid var(--border);color:var(--text2);}
+.cx-tbl td.cx-best{color:var(--green);}
+.cx-tbl td.cx-worst{color:var(--red);}
+.cx-tbl td.cx-avg{color:var(--amber);}
+.cx-tbl td.cx-space{color:var(--purple);}
+.cx-tbl tr:nth-child(even) td{background:rgba(255,255,255,.02);}
+
+/* CHART */
+.chart-controls{display:flex;align-items:center;gap:12px;margin-bottom:10px;flex-wrap:wrap;}
+.chart-n-row{display:flex;align-items:center;gap:8px;}
+.chart-n-lbl{font-family:var(--mono);font-size:12px;color:var(--text3);}
+.chart-n-val{font-family:var(--mono);font-size:14px;font-weight:700;color:var(--cyan);min-width:28px;}
+input[type=range].sl-chart{width:100px;}
+
+/* SORT IMPACT */
+.impact-row{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:8px;}
+.impact-col{background:var(--bg);border:1px solid var(--border);border-radius:var(--radius);padding:10px 12px;}
+.impact-col .ic-head{font-family:var(--mono);font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;margin-bottom:6px;}
+.impact-col .ic-body{font-family:var(--mono);font-size:11px;color:var(--text2);line-height:1.7;}
+.ic-sorted{border-color:rgba(104,245,160,.3);}
+.ic-sorted .ic-head{color:var(--green);}
+.ic-unsorted{border-color:rgba(255,138,138,.3);}
+.ic-unsorted .ic-head{color:var(--red);}
+
+.fullrow{padding:18px 18px;border-bottom:1px solid var(--border);}
+.ftitle{font-family:var(--mono);font-size:10px;font-weight:700;color:var(--text3);letter-spacing:.15em;text-transform:uppercase;margin-bottom:12px;display:flex;align-items:center;gap:8px;}
+.ftitle::after{content:'';flex:1;height:1px;background:var(--border);}
+.bigo-note{margin-top:10px;font-family:var(--mono);font-size:12px;color:var(--text2);line-height:1.85;background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);padding:12px 16px;}
+.ph{font-family:var(--mono);font-size:13px;color:var(--text3);padding:2px 0;}
+
+/* PARADIGM BADGE */
+.paradigm-badge{display:inline-flex;align-items:center;gap:8px;font-family:var(--mono);font-size:12px;font-weight:700;padding:6px 14px;border-radius:20px;margin-bottom:8px;}
+.pb-greedy{background:rgba(110,198,255,.15);border:1px solid rgba(110,198,255,.4);color:var(--blue);}
+.pb-dp{background:rgba(255,208,106,.15);border:1px solid rgba(255,208,106,.4);color:var(--amber);}
+
+/* INFOBAR */
+.infobar{flex-shrink:0;background:var(--bg2);border-bottom:2px solid var(--border2);}
+.infobar-toggle{display:flex;align-items:center;background:var(--bg2);border-bottom:1px solid var(--border);padding:0;gap:0;overflow-x:auto;}
+.infobar-toggle::-webkit-scrollbar{height:2px;}
+.infobar-toggle::-webkit-scrollbar-thumb{background:var(--border2);}
+.infobar-arrow{margin-left:auto;font-size:11px;color:var(--text3);padding:0 14px;flex-shrink:0;}
+.infobar-body{border-top:1px solid var(--border);}
+.infobar-col{padding:14px 20px;}
+.infobar-col+.infobar-col{border-left:1px solid var(--border);}
+.infobar-col-title{font-family:var(--mono);font-size:10px;font-weight:700;color:var(--text3);letter-spacing:.14em;text-transform:uppercase;margin-bottom:10px;}
+.infobar-tab{font-family:var(--mono);font-size:11px;font-weight:700;padding:11px 18px;border:none;border-bottom:2px solid transparent;background:transparent;color:var(--text3);cursor:pointer;transition:all .15s;letter-spacing:.06em;text-transform:uppercase;white-space:nowrap;flex-shrink:0;}
+.infobar-tab:hover{color:var(--text2);background:var(--bg3);}
+.infobar-tab.active{color:var(--cyan);border-bottom-color:var(--cyan);background:var(--bg2);}
+.infobar-tab-body{max-height:340px;overflow-y:auto;}
+.infobar-tab-body::-webkit-scrollbar{width:4px;}
+.infobar-tab-body::-webkit-scrollbar-thumb{background:var(--border2);}
+</style>
+</head>
+<body>
+
+<!-- TOP BAR -->
+<div class="topbar">
+  <span class="topbar-title">⬡ Knapsack Visualizer</span>
+  <span style="font-family:var(--mono);font-size:10px;color:var(--text3);border-left:1px solid var(--border2);padding-left:14px;line-height:1.5;flex-shrink:0;">
+    <span style="color:var(--text2);font-weight:700;">Diya Kunwar</span>&nbsp;·&nbsp;20230003255<br>
+    <span style="color:var(--text4)">BCS 309 — Algorithms</span>
+  </span>
+  <span class="topbar-badge" style="background:rgba(110,198,255,.14);color:var(--blue);border:1px solid rgba(110,198,255,.3)">Fractional · O(n log n)</span>
+  <span class="topbar-badge" style="background:rgba(255,208,106,.14);color:var(--amber);border:1px solid rgba(255,208,106,.3)">0/1 DP · O(n·W)</span>
+  <span class="topbar-badge" style="background:rgba(0,239,192,.1);color:var(--cyan);border:1px solid rgba(0,239,192,.3)" id="cap-badge">W = 50</span>
+  <span class="topbar-status status-idle" id="status-badge">● IDLE</span>
+</div>
+
+<!-- INFOBAR WITH TABS -->
+<div class="infobar">
+  <div class="infobar-toggle">
+    <button class="infobar-tab" id="tab-btn-0" onclick="switchTab(0)">🧠 Paradigm &amp; Overview</button>
+    <button class="infobar-tab" id="tab-btn-1" onclick="switchTab(1)">📊 Sort Impact</button>
+    <button class="infobar-tab" id="tab-btn-2" onclick="switchTab(2)">🔁 Subproblems</button>
+    <button class="infobar-tab" id="tab-btn-3" onclick="switchTab(3)">📈 Growth Chart</button>
+    <span class="infobar-arrow" id="infobar-arrow">▶</span>
+  </div>
+
+  <div id="infobar-body" style="display:none;">
+
+    <!-- TAB 0: Paradigm + Overview -->
+    <div class="infobar-tab-body" id="tab-0" style="display:none;grid-template-columns:1fr 1fr;">
+      <div class="infobar-col">
+        <div class="infobar-col-title">Design Paradigm</div>
+        <div class="paradigm-badge pb-greedy">⚡ GREEDY — Fractional Knapsack</div>
+        <div style="font-family:var(--mono);font-size:12px;color:var(--text2);line-height:1.7;margin:6px 0 10px;">
+          Makes the <strong style="color:var(--blue)">locally optimal greedy choice</strong> at each step: always pick the highest V/W ratio item. Proven globally optimal by exchange argument for divisible items.
+        </div>
+        <div class="paradigm-badge pb-dp">📊 DYNAMIC PROGRAMMING — 0/1 Knapsack</div>
+        <div style="font-family:var(--mono);font-size:12px;color:var(--text2);line-height:1.7;margin-top:6px;">
+          <span style="color:var(--amber)">• Optimal substructure:</span> dp[i][w] built from dp[i-1]<br>
+          <span style="color:var(--purple)">• Overlapping subproblems:</span> each cell reused many times<br>
+          <span style="color:var(--green)">• Memoization:</span> table stores all subproblem results
+        </div>
+      </div>
+      <div class="infobar-col" style="border-left:1px solid var(--border);">
+        <div class="infobar-col-title">Algorithm Overview</div>
+        <p style="font-family:var(--mono);font-size:12px;color:var(--text2);line-height:1.75;margin-bottom:10px;">
+          The <strong style="color:var(--text)">Knapsack Problem</strong> asks: given a bag with weight limit W and items each with a weight and value, maximize total value without exceeding W.
+        </p>
+        <div class="key-concept">
+          <span class="kc-title">Fractional Knapsack (Greedy)</span>
+          Items can be split. Always take the highest V/W ratio item first. If it fits fully, take all of it; otherwise take the fraction that fills remaining space. Provably globally optimal via exchange argument.
+        </div>
+        <div class="key-concept" style="border-color:rgba(255,208,106,.3);background:rgba(255,208,106,.07);">
+          <span class="kc-title" style="color:var(--amber)">0/1 Knapsack (Dynamic Programming)</span>
+          Items must be whole — no splitting. Build table dp[i][w] = best value using first i items with capacity w. Recurrence: dp[i][w] = max(dp[i-1][w], dp[i-1][w-wt[i]] + v[i]).
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 1: Sort Impact -->
+    <div class="infobar-tab-body" id="tab-1" style="display:none;padding:16px 20px;">
+      <div style="font-family:var(--mono);font-size:10px;font-weight:700;color:var(--text3);letter-spacing:.15em;text-transform:uppercase;margin-bottom:12px;">⚠️ Sort Impact — Sorted vs Unsorted Greedy</div>
+      <div id="sort-impact-panel-tab"><div class="ph">Load items to see sort impact analysis.</div></div>
+    </div>
+
+    <!-- TAB 2: Overlapping Subproblems -->
+    <div class="infobar-tab-body" id="tab-2" style="display:none;padding:16px 20px;">
+      <div style="font-family:var(--mono);font-size:10px;font-weight:700;color:var(--text3);letter-spacing:.15em;text-transform:uppercase;margin-bottom:12px;">🔁 Overlapping Subproblems (DP Paradigm)</div>
+      <div id="overlap-demo-tab"><div class="ph">Reach the DP phase — this panel updates automatically.</div></div>
+    </div>
+
+    <!-- TAB 3: Growth Chart -->
+    <div class="infobar-tab-body" id="tab-3" style="display:none;padding:16px 20px;">
+      <div style="font-family:var(--mono);font-size:10px;font-weight:700;color:var(--text3);letter-spacing:.15em;text-transform:uppercase;margin-bottom:12px;">📈 Growth Chart — Actual vs Theoretical Operations</div>
+      <div class="chart-controls">
+        <div class="chart-n-row">
+          <span class="chart-n-lbl">Max n:</span>
+          <input type="range" class="sl-chart" id="sl-chart-n" min="5" max="30" value="20" oninput="onChartN(this.value)">
+          <span class="chart-n-val" id="chart-n-val">20</span>
+        </div>
+        <div class="chart-n-row">
+          <span class="chart-n-lbl">Chart W:</span>
+          <input type="range" class="sl-chart" id="sl-chart-w" min="10" max="200" value="50" oninput="onChartW(this.value)">
+          <span class="chart-n-val" id="chart-w-val">50</span>
+        </div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;">
+          <label style="display:flex;align-items:center;gap:5px;font-family:var(--mono);font-size:11px;color:var(--text2);cursor:pointer;"><input type="checkbox" id="chk-actual" checked onchange="drawBigo()"> Actual ops</label>
+          <label style="display:flex;align-items:center;gap:5px;font-family:var(--mono);font-size:11px;color:var(--text2);cursor:pointer;"><input type="checkbox" id="chk-theory" checked onchange="drawBigo()"> Theory O(f(n))</label>
+          <label style="display:flex;align-items:center;gap:5px;font-family:var(--mono);font-size:11px;color:var(--text2);cursor:pointer;"><input type="checkbox" id="chk-bruteforce" onchange="drawBigo()"> Compare: 2ⁿ brute force</label>
+        </div>
+      </div>
+      <canvas id="bigo" style="display:block;width:100%;margin-top:8px;"></canvas>
+      <div style="display:flex;gap:14px;margin-top:8px;flex-wrap:wrap;">
+        <div style="display:flex;align-items:center;gap:5px;font-family:var(--mono);font-size:11px;color:var(--text2)"><div style="width:18px;height:3px;background:var(--amber);border-radius:2px"></div>0/1 DP actual</div>
+        <div style="display:flex;align-items:center;gap:5px;font-family:var(--mono);font-size:11px;color:var(--text2)"><div style="width:18px;height:0;border-top:2px dashed var(--amber)"></div>O(n·W) theory</div>
+        <div style="display:flex;align-items:center;gap:5px;font-family:var(--mono);font-size:11px;color:var(--text2)"><div style="width:18px;height:3px;background:var(--blue);border-radius:2px"></div>Frac actual</div>
+        <div style="display:flex;align-items:center;gap:5px;font-family:var(--mono);font-size:11px;color:var(--text2)"><div style="width:18px;height:0;border-top:2px dashed var(--blue)"></div>O(n log n) theory</div>
+        <div style="display:flex;align-items:center;gap:5px;font-family:var(--mono);font-size:11px;color:var(--red)" id="bf-legend"><div style="width:18px;height:3px;background:var(--red);border-radius:2px"></div>Brute 2ⁿ</div>
+        <div style="display:flex;align-items:center;gap:5px;font-family:var(--mono);font-size:11px;color:var(--cyan)"><div style="width:12px;height:12px;border-radius:50%;background:var(--cyan);flex-shrink:0"></div>LIVE DP ops</div>
+        <div style="display:flex;align-items:center;gap:5px;font-family:var(--mono);font-size:11px;color:#fff"><div style="width:10px;height:10px;border-radius:50%;background:#fff;flex-shrink:0"></div>LIVE Frac ops</div>
+      </div>
+      <div class="bigo-note" style="margin-top:10px;">
+        <strong style="color:var(--amber)">0/1 DP:</strong> O(n·W) — fills exactly n×(W+1) cells. Cost grows with BOTH n AND W. W is a parameter → pseudo-polynomial.<br>
+        <strong style="color:var(--blue)">Fractional:</strong> O(n log n) — only needs to sort. The W value has zero impact on runtime.<br>
+        <strong style="color:var(--red)">Brute Force 0/1:</strong> O(2ⁿ) — tries all 2ⁿ subsets. Explodes at n=25+. DP is exponentially faster.
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- MAIN SPLIT -->
+<div class="main">
+
+<!-- LEFT PANEL -->
+<div class="left">
+
+  <div class="panel">
+    <div class="panel-title">Custom Input</div>
+    <div class="inp-row">
+      <span class="inp-lbl">Capacity</span>
+      <input type="number" class="inp-text" id="inp-cap" value="50" min="5" max="200" style="max-width:80px;" oninput="onCapInput(this.value)">
+    </div>
+    <div style="font-family:var(--mono);font-size:11px;color:var(--text3);margin-bottom:5px;">Items as "weight,value" one per line:</div>
+    <textarea class="inp-ta" id="inp-items" style="height:80px;width:100%;margin-bottom:8px;" oninput="onItemsInput(this.value)">4,10
+7,13
+3,7
+9,18
+5,12
+6,14
+2,6
+8,16
+1,4
+10,20</textarea>
+    <button class="btn b-blue" style="width:100%" onclick="loadCustom()">↑ Load Items</button>
+  </div>
+
+  <div class="panel">
+    <div class="panel-title">Preset Examples</div>
+    <div class="preset-grid" style="grid-template-columns:1fr 1fr 1fr;">
+      <button class="preset-btn" onclick="loadPreset(0)">📦 Classic Mix<br><span style="color:var(--text3)">10 items, cap=50</span></button>
+      <button class="preset-btn" onclick="loadPreset(1)">⚖️ Tight Fit<br><span style="color:var(--text3)">8 items, cap=15</span></button>
+      <button class="preset-btn" onclick="loadPreset(2)">💎 High Value<br><span style="color:var(--text3)">6 items, cap=20</span></button>
+      <button class="preset-btn" onclick="loadPreset(3)">🎲 Random 15<br><span style="color:var(--text3)">15 items, cap=40</span></button>
+      <button class="preset-btn" style="border-color:rgba(255,138,138,.4);color:var(--red);" onclick="loadPreset(5)">💥 Worst Case 0/1<br><span style="color:var(--text3)">All w=W, max cells</span></button>
+      <button class="preset-btn" style="border-color:rgba(212,184,255,.4);color:var(--purple);" onclick="loadPreset(4)">❌ Greedy Fails<br><span style="color:var(--text3)">0/1 counterexample</span></button>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-title">Playback Speed</div>
+    <div class="spd-row">
+      <span class="spd-lbl">0.25×</span>
+      <input type="range" id="sl-spd" min="1" max="8" value="4">
+      <span class="spd-lbl">4×</span>
+      <span class="spd-val" id="spd-val">1×</span>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-title">Playback Controls</div>
+    <div class="btns" style="margin-bottom:10px;">
+      <button class="btn b-blue" id="btn-build" onclick="buildSteps()">⬡ Build</button>
+      <button class="btn" id="btn-step" disabled onclick="stepFwd()">→ Step</button>
+      <button class="btn b-green" id="btn-play" disabled onclick="startPlay()">▶ Play</button>
+      <button class="btn b-amber" id="btn-pause" disabled onclick="pausePlay()">⏸ Pause</button>
+      <button class="btn b-red" onclick="resetAll()">↺ Reset</button>
+    </div>
+    <div class="step-counter" id="step-counter">— / —</div>
+    <div class="step-bar-wrap"><div class="step-bar-fill" id="step-fill" style="width:0%"></div></div>
+    <div class="step-phase" id="step-phase">Build steps to begin</div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-title">Live Statistics</div>
+    <div class="stats-grid">
+      <div class="stat-box"><div class="stat-lbl">Sort Comparisons</div><div class="stat-val v-blue" id="st-sort-cmp">0</div></div>
+      <div class="stat-box"><div class="stat-lbl">Sort Swaps</div><div class="stat-val v-blue" id="st-sort-swaps">0</div></div>
+      <div class="stat-box"><div class="stat-lbl">Greedy Decisions</div><div class="stat-val v-cyan" id="st-frac-items">0</div></div>
+      <div class="stat-box"><div class="stat-lbl">DP Cells Filled</div><div class="stat-val v-amber" id="st-dp-cells">0</div></div>
+      <div class="stat-box"><div class="stat-lbl">Frac. Value</div><div class="stat-val v-blue" id="st-frac-val">—</div></div>
+      <div class="stat-box"><div class="stat-lbl">0/1 Value</div><div class="stat-val v-amber" id="st-zero-val">—</div></div>
+      <div class="stat-box"><div class="stat-lbl">Backtrack Steps</div><div class="stat-val v-purple" id="st-bt-steps">0</div></div>
+      <div class="stat-box"><div class="stat-lbl">Total Operations</div><div class="stat-val v-green" id="st-total-ops">0</div></div>
+    </div>
+  </div>
+
+  <!-- PSEUDOCODE -->
+  <div class="panel">
+    <div class="panel-title">Pseudocode (Live Highlighted)</div>
+    <div class="pc-section-lbl">FRACTIONAL KNAPSACK — GREEDY</div>
+    <div class="pc-wrap" id="pc-frac">
+      <div class="pc-line" id="pf0" data-tip="Sort all items by value/weight ratio in descending order — highest ratio first"><span class="pc-num">1</span><span class="pc-code">sort(items, key = v/w, order = DESC)</span></div>
+      <div class="pc-line" id="pf1" data-tip="Compare two adjacent items — if left ratio is smaller than right, a swap is needed"><span class="pc-num">2</span><span class="pc-code">  <span style="color:var(--purple)">// compare items[j].ratio vs items[j+1].ratio</span></span></div>
+      <div class="pc-line" id="pf2" data-tip="Swap the two items to restore descending ratio order"><span class="pc-num">3</span><span class="pc-code">  <span style="color:var(--cyan)">// swap items[j] ↔ items[j+1]</span></span></div>
+      <div class="pc-line" id="pf3" data-tip="Set remaining capacity to W — we will reduce this as items are added"><span class="pc-num">4</span><span class="pc-code">remaining ← W  // = <span id="pc-cap-f">?</span></span></div>
+      <div class="pc-line" id="pf4" data-tip="Loop through each item in sorted order — highest ratio first"><span class="pc-num">5</span><span class="pc-code">for i ← 1 to n:</span></div>
+      <div class="pc-line" id="pf5" data-tip="If no space left in the bag, stop — no point checking remaining items"><span class="pc-num">6</span><span class="pc-code">  if remaining = 0: break</span></div>
+      <div class="pc-line" id="pf6" data-tip="Check whether this item fits entirely in the remaining space"><span class="pc-num">7</span><span class="pc-code">  if weight[i] ≤ remaining:</span></div>
+      <div class="pc-line" id="pf7" data-tip="Item fits — take 100% of it and add its full value"><span class="pc-num">8</span><span class="pc-code">    take[i] ← 1.0  <span style="color:var(--green)">// take 100%</span></span></div>
+      <div class="pc-line" id="pf8" data-tip="Reduce remaining capacity by the item's full weight"><span class="pc-num">9</span><span class="pc-code">    remaining ← remaining − weight[i]</span></div>
+      <div class="pc-line" id="pf9" data-tip="Item does not fit fully — we can only take a fraction of it"><span class="pc-num">10</span><span class="pc-code">  else:</span></div>
+      <div class="pc-line" id="pf10" data-tip="Take only the fraction that fills the remaining space exactly: remaining / weight"><span class="pc-num">11</span><span class="pc-code">    take[i] ← remaining / weight[i]</span></div>
+      <div class="pc-line" id="pf11" data-tip="Bag is now completely full — remaining capacity becomes 0"><span class="pc-num">12</span><span class="pc-code">    remaining ← 0  <span style="color:var(--red)">// bag is full</span></span></div>
+      <div class="pc-line" id="pf12" data-tip="Return total value: sum of fraction taken × value for every item"><span class="pc-num">13</span><span class="pc-code">return Σ take[i] × value[i]</span></div>
+    </div>
+
+    <div class="pc-section-lbl">0/1 KNAPSACK — DYNAMIC PROGRAMMING</div>
+    <div class="pc-wrap" id="pc-zero">
+      <div class="pc-line" id="pz0" data-tip="Base case: 0 items means 0 value for every capacity. Fill row 0 with zeros."><span class="pc-num">1</span><span class="pc-code">dp[0][0..W] ← 0  <span style="color:var(--text3)">// base: no items</span></span></div>
+      <div class="pc-line" id="pz1" data-tip="Outer loop: consider each item one by one, adding it to the table"><span class="pc-num">2</span><span class="pc-code">for i ← 1 to n:</span></div>
+      <div class="pc-line" id="pz2" data-tip="Inner loop: for every possible knapsack capacity from 0 to W"><span class="pc-num">3</span><span class="pc-code">  for w ← 0 to W:</span></div>
+      <div class="pc-line" id="pz3" data-tip="SKIP option: best value without item i is inherited from the row above"><span class="pc-num">4</span><span class="pc-code">    skip ← dp[i−1][w]  <span style="color:var(--blue)">// don't take item i</span></span></div>
+      <div class="pc-line" id="pz4" data-tip="Can item i fit? Only consider TAKE if its weight is at most w"><span class="pc-num">5</span><span class="pc-code">    if weight[i] ≤ w:</span></div>
+      <div class="pc-line" id="pz5" data-tip="TAKE option: best value with remaining space after taking item i, plus item i's value"><span class="pc-num">6</span><span class="pc-code">      take ← dp[i−1][w−weight[i]] + value[i]</span></div>
+      <div class="pc-line" id="pz6" data-tip="Choose whichever is better: skip or take item i"><span class="pc-num">7</span><span class="pc-code">      dp[i][w] ← max(skip, take)</span></div>
+      <div class="pc-line" id="pz7" data-tip="Item is too heavy to fit at capacity w — must skip, copy from above"><span class="pc-num">8</span><span class="pc-code">    else: dp[i][w] ← skip  <span style="color:var(--red)">// too heavy</span></span></div>
+      <div class="pc-line" id="pz8" data-tip="Backtrack phase: start from dp[n][W] and trace which items were selected"><span class="pc-num">9</span><span class="pc-code">backtrack from dp[n][W]:</span></div>
+      <div class="pc-line" id="pz9" data-tip="If value changed from row above, item i was selected — move up and reduce w"><span class="pc-num">10</span><span class="pc-code">  if dp[i][w] ≠ dp[i−1][w] → select item i, w −= weight[i]</span></div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-title">⏱ Complexity Analysis</div>
+    <table class="cx-tbl">
+      <thead><tr><th>Case</th><th>Fractional (Greedy)</th><th>0/1 Knapsack (DP)</th></tr></thead>
+      <tbody>
+        <tr><td>Best</td><td class="cx-best">O(n log n)</td><td class="cx-best">O(n·W)</td></tr>
+        <tr><td>Average</td><td class="cx-avg">O(n log n)</td><td class="cx-avg">O(n·W)</td></tr>
+        <tr><td>Worst</td><td class="cx-worst">O(n log n)</td><td class="cx-worst">O(n·W)</td></tr>
+        <tr><td>Space</td><td class="cx-space">O(n)</td><td class="cx-space">O(n·W)</td></tr>
+      </tbody>
+    </table>
+    <div style="margin-top:10px;font-family:var(--mono);font-size:11px;color:var(--text3);line-height:1.7;">
+      <strong style="color:var(--text2)">Fractional:</strong> Dominated by sort — O(n log n) in all cases. Sort uses O(n log n) comparisons; greedy pass is O(n).<br>
+      <strong style="color:var(--text2)">0/1 DP:</strong> Must fill n×(W+1) table — <em>pseudo-polynomial</em> (W is a parameter, not n).<br>
+      <strong style="color:var(--text2)">Note:</strong> Sort here uses bubble sort for step-by-step visibility (O(n²)); real implementations use O(n log n) quicksort/mergesort.
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-title">Step History <span style="color:var(--text4);font-weight:400;font-size:9px;">(click to jump)</span></div>
+    <div class="hist-wrap">
+      <table class="hist-tbl">
+        <thead><tr><th>#</th><th>Phase</th><th>Event</th></tr></thead>
+        <tbody id="hist-body"><tr><td colspan="3" style="text-align:center;color:var(--text4);padding:10px">No history yet</td></tr></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- EDUCATIONAL CONTENT -->
+  <div class="panel">
+    <div class="panel-title">Educational Content</div>
+    <div class="edu-section">
+      <div class="edu-toggle" id="edu-t2" onclick="toggleEdu('edu-b2','edu-t2')">🔬 Worked Example <span class="arrow">▶</span></div>
+      <div class="edu-body" id="edu-b2">
+        <div class="worked">
+          <span class="w-title">Example: 3 items, W = 6</span>
+          Items: (w=2,v=6), (w=3,v=9), (w=4,v=8). Ratios: 3.0, 3.0, 2.0<br><br>
+          <strong>Fractional:</strong><br>
+          Take item 1 (100%): rem=4, val=6<br>
+          Take item 2 (100%): rem=1, val=15<br>
+          Take item 3 (1/4 = 25%): val += 2 → total = <strong style="color:var(--blue)">17.0</strong><br><br>
+          <strong>0/1 DP table:</strong>
+          <code>      w=0  w=1  w=2  w=3  w=4  w=5  w=6
+∅       0    0    0    0    0    0    0
+item1   0    0    6    6    6    6    6
+item2   0    0    6    9    9    15   15
+item3   0    0    6    9    9    15   15  ← 0/1 = 15</code>
+          0/1 optimal = <strong style="color:var(--amber)">15</strong> (items 1+2). Fractional earns 17 by splitting item 3.
+        </div>
+      </div>
+    </div>
+    <div class="edu-section">
+      <div class="edu-toggle" id="edu-t3" onclick="toggleEdu('edu-b3','edu-t3')">💡 Key Concepts &amp; Common Mistakes <span class="arrow">▶</span></div>
+      <div class="edu-body" id="edu-b3">
+        <div class="key-concept">
+          <span class="kc-title">Why Greedy Fails for 0/1</span>
+          Greedy picks highest ratio first, but can block better combinations. See the "Greedy Fails" preset for a concrete counterexample.
+        </div>
+        <div class="key-concept" style="border-color:rgba(104,245,160,.3);background:rgba(104,245,160,.07);">
+          <span class="kc-title" style="color:var(--green)">Fractional ≥ 0/1 Always</span>
+          Fractional value always ≥ 0/1 value because it has strictly more freedom. Equal only when the integer solution perfectly fills the bag.
+        </div>
+        <div class="key-mistake">
+          <span class="km-title">⚠ DP is Pseudo-Polynomial</span>
+          O(n·W) is not truly polynomial — W is an input parameter. If W = 2^n, DP is exponential.
+        </div>
+        <div class="key-mistake">
+          <span class="km-title">⚠ Sorting is Optional for 0/1 DP</span>
+          DP produces the correct answer in any item order. Sorting is done here only for visual consistency with the greedy algorithm.
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div><!-- /left -->
+
+<!-- RIGHT VIZ PANEL -->
+<div class="right">
+  <div class="legend">
+    <span style="font-family:var(--mono);font-size:10px;font-weight:700;color:var(--text3);letter-spacing:.12em;text-transform:uppercase;margin-right:4px">KEY</span>
+    <div class="lg-item"><div class="lg-swatch" style="background:var(--blue)"></div><span class="lg-label" style="color:var(--blue)">Blue</span><span class="lg-desc">Frac taken / sort compare</span></div>
+    <div class="lg-item"><div class="lg-swatch" style="background:var(--amber)"></div><span class="lg-label" style="color:var(--amber)">Amber</span><span class="lg-desc">0/1 taken / row done</span></div>
+    <div class="lg-item"><div class="lg-swatch" style="background:var(--cyan)"></div><span class="lg-label" style="color:var(--cyan)">Cyan</span><span class="lg-desc">Currently active / swap</span></div>
+    <div class="lg-item"><div class="lg-swatch" style="background:var(--green)"></div><span class="lg-label" style="color:var(--green)">Green</span><span class="lg-desc">DP take wins / sorted</span></div>
+    <div class="lg-item"><div class="lg-swatch" style="background:var(--red)"></div><span class="lg-label" style="color:var(--red)">Red</span><span class="lg-desc">Skipped / won't fit</span></div>
+    <div class="lg-item"><div class="lg-swatch" style="background:var(--purple)"></div><span class="lg-label" style="color:var(--purple)">Purple</span><span class="lg-desc">V/W ratio / backtrack</span></div>
+  </div>
+
+  <div class="viz-scroll" id="viz-scroll">
+
+    <!-- SORT ANIMATION SECTION -->
+    <div id="sort-section" class="fullrow" style="display:none;">
+      <div class="ftitle">🔀 Sort Animation — Sort on V/W Ratio <span style="color:var(--amber);font-size:10px;font-weight:400;margin-left:8px;text-transform:none;letter-spacing:0;">(pedagogical — real implementations use O(n log n) quicksort/mergesort)</span></div>
+      <div id="sort-anim-container"><div class="ph">Sort animation appears during the sort phase.</div></div>
+    </div>
+
+    <!-- STEP EXPLANATION -->
+    <div class="exp-box">
+      <div class="exp-header">Step Explanation <span id="exp-phase-lbl" style="color:var(--cyan);font-size:11px;text-transform:none;letter-spacing:.03em;margin-left:8px;"></span></div>
+      <div class="exp-cols">
+        <div class="exp-col">
+          <div class="exp-alg" style="color:var(--blue)">▶ Fractional Knapsack (Greedy)</div>
+          <div class="exp-text" id="exp-frac">Load items and click Build Steps to begin.</div>
+          <div class="exp-formula ef-f" id="exp-frac-f" style="display:none"></div>
+        </div>
+        <div class="exp-col">
+          <div class="exp-alg" style="color:var(--amber)">▶ 0/1 Knapsack (DP)</div>
+          <div class="exp-text" id="exp-zero">Build dp[i][w] = best value using first i items with capacity w.</div>
+          <div class="exp-formula ef-z" id="exp-zero-f" style="display:none"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- COL HEADERS -->
+    <div class="cpair" style="position:sticky;top:0;z-index:20;">
+      <div class="col-a col-head">
+        <span class="ch-title" style="color:var(--blue)">Fractional Knapsack</span>
+        <span class="ch-badge" style="background:rgba(110,198,255,.16);color:var(--blue);border:1px solid rgba(110,198,255,.35)">Greedy · O(n log n)</span>
+      </div>
+      <div class="col-b col-head">
+        <span class="ch-title" style="color:var(--amber)">0/1 Knapsack</span>
+        <span class="ch-badge" style="background:rgba(255,208,106,.16);color:var(--amber);border:1px solid rgba(255,208,106,.35)">DP · O(n·W)</span>
+      </div>
+    </div>
+
+    <!-- ALGO DETAIL -->
+    <div class="sec-lbl">Algorithm Detail</div>
+    <div class="cpair">
+      <div class="col-a vcell">
+        <div style="font-family:var(--mono);font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:.12em;margin-bottom:8px">Fraction taken per item</div>
+        <div id="f-bars"><div class="ph">—</div></div>
+      </div>
+      <div class="col-b vcell">
+        <div style="font-family:var(--mono);font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:.12em;margin-bottom:8px">DP table — dp[i][w]</div>
+        <div class="dp-wrap" id="z-dp"><div class="ph">DP table appears in 0/1 phase.</div></div>
+      </div>
+    </div>
+
+    <!-- SACK FILL -->
+    <div class="sec-lbl">Knapsack Fill</div>
+    <div class="cpair">
+      <div class="col-a vcell"><div class="sack-bg" id="f-sack"><div class="ph" style="text-align:center;padding:10px">—</div></div></div>
+      <div class="col-b vcell"><div class="sack-bg" id="z-sack"><div class="ph" style="text-align:center;padding:10px">—</div></div></div>
+    </div>
+
+    <!-- ITEMS TABLE -->
+    <div class="sec-lbl">Items — sorted by <span style="color:var(--purple);margin:0 4px">V/W ratio</span> ↓</div>
+    <div class="cpair">
+      <div class="col-a vcell"><div id="f-tbl"><div class="ph">Build steps to begin.</div></div></div>
+      <div class="col-b vcell"><div id="z-tbl"><div class="ph">Build steps to begin.</div></div></div>
+    </div>
+
+    <!-- COUNTEREXAMPLE SECTION -->
+    <div id="cex-section" class="fullrow" style="display:none;">
+      <div class="ftitle">❌ Counterexample: Why Greedy Fails for 0/1 Knapsack</div>
+      <div id="cex-container"></div>
+    </div>
+
+    <!-- WORST CASE SECTION -->
+    <div id="worst-section" class="fullrow" style="display:none;">
+      <div class="ftitle">💥 Worst Case Analysis for 0/1 DP</div>
+      <div id="worst-container"></div>
+    </div>
+
+    <!-- VALUE COMPARISON -->
+    <div class="fullrow">
+      <div class="ftitle">Value Comparison</div>
+      <div id="cmp"><div class="ph">Comparison appears after both algorithms complete.</div></div>
+    </div>
+
+  </div><!-- /viz-scroll -->
+</div><!-- /right -->
+</div><!-- /main -->
+
+<script>
+const C={
+  blue:'#6ec6ff',amber:'#ffd06a',cyan:'#00efc0',
+  red:'#ff8a8a',purple:'#d4b8ff',green:'#68f5a0',orange:'#ffb060',
+  items:['#6ec6ff','#34dea0','#c490ff','#ffb060','#ff8a8a','#f0dc50','#f472d8','#38d8f8',
+         '#a0e060','#ff9060','#60c8d8','#d0a0ff','#80f0a0','#ffc870','#70a8ff','#f08080',
+         '#b0f0d0','#ffd4a0','#90d0ff','#e0b0ff']
+};
+const $=id=>document.getElementById(id);
+
+let items=[],capacity=50,steps=[],cur=-1,playing=false,timer=null,built=false;
+let history=[];
+let liveActualOps={fracCmp:0,dpCells:0};
+let chartMaxN=20;
+let chartCapacity=50;
+const rnd=(a,b)=>Math.floor(Math.random()*(b-a+1))+a;
+
+/* ═══ TABS ═══ */
+function switchTab(n){
+  const body=$('infobar-body');
+  const isOpen=body.style.display!=='none';
+  const alreadyActive=$(`tab-btn-${n}`).classList.contains('active');
+  if(isOpen&&alreadyActive){
+    body.style.display='none';
+    for(let i=0;i<4;i++) $(`tab-btn-${i}`).classList.remove('active');
+    $('infobar-arrow').textContent='▶';
+    return;
+  }
+  body.style.display='block';
+  $('infobar-arrow').textContent='▼';
+  for(let i=0;i<4;i++){
+    $(`tab-${i}`).style.display='none';
+    $(`tab-btn-${i}`).classList.remove('active');
+  }
+  $(`tab-${n}`).style.display=n===0?'grid':'block';
+  $(`tab-btn-${n}`).classList.add('active');
+  if(n===3) setTimeout(drawBigo,50);
+}
+
+/* ═══ PRESETS ═══ */
+const PRESETS=[
+  {cap:50,items:[[4,10],[7,13],[3,7],[9,18],[5,12],[6,14],[2,6],[8,16],[1,4],[10,20]]},
+  {cap:15,items:[[3,4],[4,5],[5,6],[2,3],[6,7],[1,2],[4,4],[3,5]]},
+  {cap:20,items:[[2,6],[3,9],[4,8],[1,4],[5,12],[6,15]]},
+  {cap:40,items:Array.from({length:15},()=>[rnd(1,10),rnd(2,20)])},
+  {cap:50,items:[[10,60],[20,100],[30,120]],isCounterexample:true},
+  {cap:10,items:[[10,20],[10,25],[10,15],[10,30],[10,22],[10,18]],isWorstCase:true}
+];
+
+function loadPreset(i){
+  if(i===3) PRESETS[3]={cap:40,items:Array.from({length:15},()=>[rnd(1,10),rnd(2,20)])};
+  const p=PRESETS[i];if(!p)return;
+  capacity=p.cap;
+  $('inp-cap').value=p.cap;
+  $('inp-items').value=p.items.map(x=>x.join(',')).join('\n');
+  loadCustom();
+}
+
+function loadCustom(){
+  const capV=parseInt($('inp-cap').value)||50;
+  const lines=$('inp-items').value.trim().split('\n');
+  const parsed=lines.map(l=>l.trim().split(/[,\s]+/).map(Number)).filter(p=>p.length>=2&&!isNaN(p[0])&&!isNaN(p[1])&&p[0]>0&&p[1]>0);
+  if(!parsed.length){alert('No valid items. Format: weight,value per line.');return;}
+  capacity=capV;
+  items=parsed.map(([w,v])=>({w,v}));
+  $('cap-badge').textContent=`W = ${capV}`;
+  $('pc-cap-f').textContent=capV;
+  resetAll(false);
+  setStatus('ready');
+  computeSortImpact();
+  checkSpecialPresets();
+}
+
+function checkSpecialPresets(){
+  const p4=PRESETS[4];
+  const isCounter=items.length===p4.items.length&&items.every((it,i)=>it.w===p4.items[i][0]&&it.v===p4.items[i][1]);
+  $('cex-section').style.display=isCounter?'block':'none';
+  if(isCounter) renderCounterexample();
+  const isWorst=items.every(it=>it.w===capacity);
+  $('worst-section').style.display=isWorst?'block':'none';
+  if(isWorst) renderWorstCase();
+}
+
+/* ═══ ALGORITHMS ═══ */
+function fracKnapsack(sorted,cap){
+  let rem=cap,total=0;const taken=sorted.map(()=>0);
+  for(let i=0;i<sorted.length;i++){
+    if(rem<=0)break;
+    if(sorted[i].w<=rem){taken[i]=1;rem-=sorted[i].w;total+=sorted[i].v;}
+    else{const f=rem/sorted[i].w;taken[i]=f;total+=f*sorted[i].v;rem=0;}
+  }
+  return{taken,totalVal:total};
+}
+
+function zeroDP(sorted,cap){
+  const n=sorted.length;
+  const dp=Array.from({length:n+1},()=>new Array(cap+1).fill(0));
+  for(let i=1;i<=n;i++)
+    for(let w=0;w<=cap;w++){
+      dp[i][w]=dp[i-1][w];
+      if(sorted[i-1].w<=w) dp[i][w]=Math.max(dp[i][w],dp[i-1][w-sorted[i-1].w]+sorted[i-1].v);
+    }
+  const taken=new Array(n).fill(0);let w=cap;
+  for(let i=n;i>0;i--) if(dp[i][w]!==dp[i-1][w]){taken[i-1]=1;w-=sorted[i-1].w;}
+  return{dp,taken,totalVal:dp[n][cap]};
+}
+
+/* ═══ BUILD STEPS ═══ */
+function buildSteps(){
+  if(!items.length){loadPreset(0);return;}
+  resetAll(false);built=true;setStatus('ready');
+  const arr=items.map((it,i)=>({...it,origIdx:i,ratio:it.v/it.w}));
+  const sorted=[...arr].sort((a,b)=>b.ratio-a.ratio);
+  const fr=fracKnapsack(sorted,capacity);
+  const zr=zeroDP(sorted,capacity);
+  steps=[];history=[];
+  const nil=()=>new Array(sorted.length).fill(null);
+
+  // sort steps — swaps only
+  const sortArr=[...arr];
+  const sortSteps=[];
+  let sortCmp=0,sortSwaps=0;
+  sortSteps.push({snapshot:[...sortArr.map(x=>({...x}))],type:'start',i:-1,j:-1,sortCmp,sortSwaps,note:`Beginning sort. Will arrange ${sortArr.length} items by descending V/W ratio.`});
+  for(let pass=0;pass<sortArr.length-1;pass++){
+    for(let j=0;j<sortArr.length-1-pass;j++){
+      sortCmp++;
+      if(sortArr[j].ratio<sortArr[j+1].ratio){
+        [sortArr[j],sortArr[j+1]]=[sortArr[j+1],sortArr[j]];
+        sortSwaps++;
+        const after=[...sortArr.map(x=>({...x}))];
+        sortSteps.push({snapshot:after,type:'swap',i:j,j:j+1,swapped:true,
+          sortedFrom:sortArr.length-1-pass+1,sortCmp,sortSwaps,
+          note:`SWAP! Positions ${j+1} and ${j+2} exchanged. Ratio ${sortArr[j+1].ratio.toFixed(2)} moved right, ${sortArr[j].ratio.toFixed(2)} moved left.`});
+      }
+    }
+  }
+  sortSteps.push({snapshot:[...sortArr.map(x=>({...x}))],type:'done',i:-1,j:-1,swapped:false,sortedFrom:0,sortCmp,sortSwaps,note:`Sort complete! ${sortCmp} comparisons, ${sortSwaps} swaps. Items now in descending V/W ratio order.`});
+
+  sortSteps.forEach(ss=>{
+    const isSwap=ss.type==='swap';const isDone=ss.type==='done';
+    steps.push({
+      type:'sort',subtype:ss.type,phase:'🔀 Sort Phase',
+      sortSnap:ss.snapshot,sortI:ss.i,sortJ:ss.j,sortedFrom:ss.sortedFrom,
+      sortCmp:ss.sortCmp,sortSwaps:ss.sortSwaps,
+      pcF:isSwap?'pf2':'pf0',pcZ:'pz0',
+      frac_exp:ss.note,
+      frac_f:`Comparisons so far: ${ss.sortCmp} | Swaps so far: ${ss.sortSwaps}`,
+      zero_exp:isDone
+        ?`Sort complete. 0/1 DP note: sorting is NOT required for DP correctness — DP works in any item order.`
+        :`0/1 DP waits. Total DP work ahead: ${sorted.length} × ${capacity+1} = ${sorted.length*(capacity+1)} cells.`,
+      zero_f:isDone?`dp[0][w] = 0 for all w ∈ [0..${capacity}]  ← base case`:null,
+      fState:nil(),zState:nil(),dpReveal:null,sorted,fr,zr,
+      stats:{sortCmp:ss.sortCmp,sortSwaps:ss.sortSwaps,fracItems:0,dpCells:0,btSteps:0}
+    });
+  });
+
+  steps.push({type:'intro',phase:'Algorithm Start',pcF:'pf3',pcZ:'pz0',
+    frac_exp:`Sort done (${sortCmp} comparisons, ${sortSwaps} swaps). GREEDY PHASE starts: process items highest to lowest V/W ratio.`,
+    frac_f:`Sorted order: [${sorted.map((it,i)=>`${i+1}(${it.ratio.toFixed(2)})`).join(' > ')}]`,
+    zero_exp:`0/1 DP PHASE starts. Fill table dp[0..n][0..W]. Base: dp[0][w]=0. Recurrence: dp[i][w]=max(skip,take).`,
+    zero_f:`dp[0][w] = 0  for all w ∈ [0..${capacity}]`,
+    fState:nil(),zState:nil(),dpReveal:null,sorted,fr,zr,
+    stats:{sortCmp,sortSwaps,fracItems:0,dpCells:0,btSteps:0}});
+
+  let rem=capacity;const fp=nil();let fracDecisions=0;
+  for(let i=0;i<sorted.length;i++){
+    const it=sorted[i];fracDecisions++;
+    let fe,ff,pfLine;
+    if(rem<=0){
+      fp[i]=0;pfLine='pf5';
+      fe=`GREEDY STEP ${i+1}/${sorted.length}: Item ${i+1} — w=${it.w}, v=${it.v}, ratio=${it.ratio.toFixed(2)}.\nBag full (remaining=0). Skip.`;
+      ff=`remaining = 0  →  skip item ${i+1}`;
+    }else if(it.w<=rem){
+      const was=rem;fp[i]=1;rem-=it.w;pfLine='pf7';
+      fe=`GREEDY STEP ${i+1}/${sorted.length}: Item ${i+1} — w=${it.w}, v=${it.v}, ratio=${it.ratio.toFixed(2)}.\nFits! Take 100%. Remaining: ${was} → ${rem}. Value +${it.v}.`;
+      ff=`weight[${i+1}]=${it.w} ≤ remaining=${was}  →  take 100%\nvalue += ${it.v},  remaining: ${was} → ${rem}`;
+    }else{
+      const f=rem/it.w;fp[i]=parseFloat(f.toFixed(4));pfLine='pf10';
+      fe=`GREEDY STEP ${i+1}/${sorted.length}: Item ${i+1} — w=${it.w}, v=${it.v}, ratio=${it.ratio.toFixed(2)}.\nOnly ${rem} space. Take ${(f*100).toFixed(1)}%. Adds ${(f*it.v).toFixed(2)} value. Bag full.`;
+      ff=`fraction = ${rem}/${it.w} = ${f.toFixed(4)}\nvalue += ${(f*it.v).toFixed(2)},  remaining: ${rem} → 0`;
+      rem=0;
+    }
+    steps.push({type:'frac-item',phase:`⚡ Greedy Step ${i+1}/${sorted.length}`,activeRow:i,
+      pcF:pfLine,pcZ:'pz1',frac_exp:fe,frac_f:ff,
+      zero_exp:`0/1 DP begins after greedy. Greedy fails for 0/1 — a high-ratio item can block better combinations.`,
+      zero_f:null,fState:[...fp],zState:nil(),dpReveal:null,sorted,fr,zr,
+      stats:{sortCmp,sortSwaps,fracItems:fracDecisions,dpCells:0,btSteps:0}});
+  }
+
+  steps.push({type:'frac-done',phase:'⚡ Greedy Complete',pcF:'pf12',pcZ:'pz0',
+    frac_exp:`Greedy complete! Total value = ${fr.totalVal.toFixed(2)}. O(n) after sort. Total: O(n log n).`,
+    frac_f:`Fractional optimal = ${fr.totalVal.toFixed(2)}`,
+    zero_exp:`Beginning 0/1 DP. Filling ${sorted.length}×${capacity+1} = ${sorted.length*(capacity+1)} cells.`,
+    zero_f:`Total DP cells: ${sorted.length} × ${capacity+1} = ${sorted.length*(capacity+1)}`,
+    fState:[...fr.taken],zState:nil(),dpReveal:null,sorted,fr,zr,
+    stats:{sortCmp,sortSwaps,fracItems:sorted.length,dpCells:0,btSteps:0}});
+
+  let dpCells=0;
+  for(let i=1;i<=sorted.length;i++){
+    const dpSlice=zr.dp.slice(0,i+1).map(r=>r.slice());
+    const it=sorted[i-1];dpCells+=capacity+1;
+    let focusCol=capacity;
+    for(let w=0;w<=capacity;w++) if(zr.dp[i][w]>zr.dp[i-1][w]) focusCol=w;
+    const skipVal=zr.dp[i-1][focusCol];
+    const canTake=it.w<=focusCol;
+    const takeVal=canTake?zr.dp[i-1][focusCol-it.w]+it.v:null;
+    const result=zr.dp[i][focusCol];
+    let ze,zf,pcZLine='pz6';
+    if(!canTake){
+      ze=`DP ROW ${i}/${sorted.length}: Item ${i} (w=${it.w}, v=${it.v}). Too heavy for all columns. Row ${i} copied from row ${i-1}.`;
+      zf=`dp[${i}][w] = dp[${i-1}][w]  for ALL w  (item too heavy)`;pcZLine='pz7';
+    }else if(takeVal>skipVal){
+      ze=`DP ROW ${i}/${sorted.length}: Item ${i} (w=${it.w}, v=${it.v}). At w=${focusCol}: SKIP=$${skipVal} vs TAKE=$${takeVal}. TAKE wins! dp[${i}][${focusCol}]=${result}.`;
+      zf=`dp[${i}][${focusCol}] = max(${skipVal}, dp[${i-1}][${focusCol-it.w}]+${it.v})\n             = max(${skipVal}, ${takeVal}) = ${result}  ✓ TAKE`;
+    }else{
+      ze=`DP ROW ${i}/${sorted.length}: Item ${i} (w=${it.w}, v=${it.v}). At w=${focusCol}: SKIP=$${skipVal} ≥ TAKE=$${takeVal??0}. SKIP wins.`;
+      zf=`dp[${i}][${focusCol}] = max(${skipVal}, ${takeVal??0}) = ${result}  SKIP`;
+    }
+    steps.push({type:'zero-dp',phase:`📊 DP Row ${i}/${sorted.length}`,dpRow:i,dpCol:focusCol,
+      pcF:'pf12',pcZ:pcZLine,
+      frac_exp:`Fractional complete (${fr.totalVal.toFixed(2)}). Watching 0/1 DP fill row ${i} of ${sorted.length}.`,
+      frac_f:null,zero_exp:ze,zero_f:zf,
+      fState:[...fr.taken],zState:nil(),dpReveal:dpSlice,dpFull:zr.dp,sorted,fr,zr,
+      stats:{sortCmp,sortSwaps,fracItems:sorted.length,dpCells,btSteps:0}});
+  }
+
+  let btS=0,btW=capacity;const btPath=[];
+  for(let i=sorted.length;i>0;i--){
+    btS++;
+    const sel=zr.dp[i][btW]!==zr.dp[i-1][btW];
+    if(sel){btPath.push(i);btW-=sorted[i-1].w;}
+    steps.push({type:'zero-backtrack',phase:`🔍 Backtrack Row ${i}`,dpRow:i,btPath:[...btPath],
+      pcF:'pf12',pcZ:'pz9',
+      frac_exp:`Fractional: ${fr.totalVal.toFixed(2)} ✓. Greedy never needs backtracking.`,
+      frac_f:null,
+      zero_exp:`BACKTRACK ${sorted.length-i+1}/${sorted.length}: Row ${i} (item ${i}: w=${sorted[i-1].w}, v=${sorted[i-1].v}). Item ${i} was ${sel?'SELECTED ✓':'skipped ✗'}.`,
+      zero_f:`${sel?`Item ${i} selected! w: ${btW+sorted[i-1].w} → ${btW}`:`Item ${i} skipped`}`,
+      fState:[...fr.taken],zState:[...zr.taken],dpReveal:zr.dp,dpFull:zr.dp,sorted,fr,zr,
+      stats:{sortCmp,sortSwaps,fracItems:sorted.length,dpCells,btSteps:btS}});
+  }
+
+  const diff=fr.totalVal-zr.totalVal;
+  steps.push({type:'final',phase:'✅ Complete',pcF:'pf12',pcZ:'pz9',
+    frac_exp:`FRACTIONAL OPTIMAL = ${fr.totalVal.toFixed(2)}. Greedy on V/W ratio is provably optimal for divisible items. O(n log n).`,
+    frac_f:`Fractional value: ${fr.totalVal.toFixed(2)}  (always ≥ 0/1 value)`,
+    zero_exp:`0/1 OPTIMAL = ${zr.totalVal}. DP guarantees global integer optimum. ${diff<0.01?'Equal to fractional!':'Fractional earns more by splitting the last item.'} O(n·W)=${sorted.length*capacity} ops.`,
+    zero_f:`dp[${sorted.length}][${capacity}] = ${zr.totalVal}  ← globally optimal`,
+    fState:[...fr.taken],zState:[...zr.taken],dpReveal:zr.dp,dpFull:zr.dp,sorted,fr,zr,
+    stats:{sortCmp,sortSwaps,fracItems:sorted.length,dpCells,btSteps:sorted.length}});
+
+  cur=0;
+  ['btn-step','btn-play','btn-pause'].forEach(id=>$(id).disabled=false);
+  $('btn-build').textContent='⬡ Rebuild';
+  renderStep(0);updateProg();setStatus('ready');drawBigo();
+}
+
+/* ═══ RENDER STEP ═══ */
+function renderStep(idx){
+  const s=steps[idx];
+  $('exp-frac').textContent=s.frac_exp;
+  $('exp-zero').textContent=s.zero_exp;
+  $('exp-phase-lbl').textContent=s.phase||'';
+  const ff=$('exp-frac-f'),zf=$('exp-zero-f');
+  ff.style.display=s.frac_f?'block':'none';if(s.frac_f)ff.textContent=s.frac_f;
+  zf.style.display=s.zero_f?'block':'none';if(s.zero_f)zf.textContent=s.zero_f;
+  document.querySelectorAll('.pc-line').forEach(el=>el.classList.remove('pc-active'));
+  if(s.pcF){const el=$(s.pcF);if(el){el.classList.add('pc-active');scrollPcIntoView(el,'pc-frac');}}
+  if(s.pcZ&&s.pcZ!==s.pcF){const el=$(s.pcZ);if(el){el.classList.add('pc-active');scrollPcIntoView(el,'pc-zero');}}
+  const st=s.stats;
+  $('st-sort-cmp').textContent=st.sortCmp||0;
+  $('st-sort-swaps').textContent=st.sortSwaps||0;
+  $('st-frac-items').textContent=st.fracItems||0;
+  $('st-dp-cells').textContent=st.dpCells||0;
+  $('st-bt-steps').textContent=st.btSteps||0;
+  $('st-total-ops').textContent=(st.sortCmp||0)+(st.sortSwaps||0)+(st.fracItems||0)+(st.dpCells||0)+(st.btSteps||0);
+  const done=s.type==='final'||s.type==='zero-backtrack';
+  $('st-frac-val').textContent=done?s.fr.totalVal.toFixed(2):'—';
+  $('st-zero-val').textContent=done?s.zr.totalVal:'—';
+  liveActualOps.fracCmp=(st.sortCmp||0)+(st.fracItems||0);
+  liveActualOps.dpCells=st.dpCells||0;
+  drawBigo();
+  if(s.type==='sort'){$('sort-section').style.display='block';renderSortAnimation(s);}
+  if(s.type==='zero-dp'||s.type==='zero-backtrack'||s.type==='final') showOverlapDemoAuto(s);
+  renderItemTable('f-tbl',s.sorted,s.fState,s.activeRow??-1,'frac',s.type);
+  renderItemTable('z-tbl',s.sorted,s.zState,-1,'zero',s.type);
+  drawSack('f-sack',s.sorted,s.fState,C.blue);
+  drawSack('z-sack',s.sorted,s.zState,C.amber);
+  renderFracBars(s);
+  renderDP(s);
+  renderCmp(s);
+  addHistory(idx,s);
+}
+
+function scrollPcIntoView(el,wrapId){
+  const wrap=$(wrapId);if(!wrap)return;
+  const elTop=el.offsetTop,wrapH=wrap.clientHeight,scrollTop=wrap.scrollTop;
+  if(elTop<scrollTop||elTop>scrollTop+wrapH-30) wrap.scrollTop=elTop-wrapH/2+15;
+}
+
+/* ═══ SORT ANIMATION ═══ */
+function renderSortAnimation(s){
+  const snap=s.sortSnap,si=s.sortI,sj=s.sortJ;
+  const sortedFrom=s.sortedFrom||snap.length;
+  let chips=snap.map((it,idx)=>{
+    let cls='sort-item-chip';
+    if(idx>=sortedFrom) cls+=' sic-sorted';
+    else if((idx===si||idx===sj)&&s.subtype==='swap') cls+=' sic-swapping';
+    return `<div class="${cls}" style="border-color:${idx>=sortedFrom?C.green:'var(--border2)'}">
+      <span class="sic-ratio">${it.ratio.toFixed(2)}</span>
+      <span class="sic-label">w=${it.w} v=${it.v}</span>
+    </div>`;
+  }).join('');
+  let sortNote=s.subtype==='swap'?`Swapped positions ${si+1} and ${sj+1}`
+    :s.subtype==='done'?`Sort complete: ${s.sortCmp} comparisons, ${s.sortSwaps} swaps.`
+    :`Starting sort. Arranging ${snap.length} items by descending V/W ratio.`;
+  $('sort-anim-container').innerHTML=`
+    <div class="sort-phase-note">${sortNote}</div>
+    <div style="font-family:var(--mono);font-size:10px;color:var(--text3);margin-bottom:6px;letter-spacing:.08em;">V/W RATIO — <span style="color:var(--cyan)">swapping</span> / <span style="color:var(--green)">sorted</span></div>
+    <div class="sort-items-row">${chips}</div>
+    <div style="font-family:var(--mono);font-size:11px;color:var(--text3);">Comparisons=${s.sortCmp} | Swaps=${s.sortSwaps}</div>`;
+}
+
+/* ═══ ITEM TABLE ═══ */
+function renderItemTable(id,sorted,state,activeRow,mode,type){
+  if(!sorted){$(id).innerHTML='<div class="ph">—</div>';return;}
+  const isSortPhase=type==='sort';
+  let h=`<table class="itbl"><thead><tr><th>#</th><th>Weight</th><th>Value</th><th class="t-ratio">V/W Ratio</th><th>${mode==='frac'?'Taken (Frac)':'Taken (0/1)'}</th></tr></thead><tbody>`;
+  sorted.forEach((it,i)=>{
+    let cls='';
+    if(isSortPhase) cls='r-sorting';
+    else if(i===activeRow&&type==='frac-item') cls='r-cur';
+    else if(state[i]>0&&mode==='frac') cls='r-frac';
+    else if(state[i]===1&&mode==='zero') cls='r-zero';
+    else if(state[i]===0&&(type==='frac-item'||type==='frac-done'||type==='zero-dp'||type==='zero-backtrack'||type==='final')) cls='r-skip';
+    const val=state[i]===null?'—':mode==='frac'?(state[i]===1?'✓ 100%':state[i]===0?'✗ skip':`${(state[i]*100).toFixed(1)}%`):(state[i]===1?'✓ yes':'✗ no');
+    const ic=C.items[i%C.items.length];
+    h+=`<tr class="${cls}"><td style="border-left:3px solid ${ic};color:${ic};font-weight:700">${i+1}</td><td>${it.w}</td><td>${it.v}</td><td class="t-ratio">${it.ratio.toFixed(3)}</td><td class="${mode==='frac'?'t-frac':'t-zero'}">${val}</td></tr>`;
+  });
+  $(id).innerHTML=h+'</tbody></table>';
+}
+
+/* ═══ SACK BAR ═══ */
+function drawSack(id,sorted,takenArr,borderCol){
+  if(!sorted){$(id).innerHTML='<div class="ph" style="text-align:center;padding:10px">—</div>';return;}
+  const W=capacity,sw=280,sh=80;
+  let usedW=0,usedV=0;
+  takenArr.forEach((t,i)=>{if(t&&t>0){usedW+=sorted[i].w*t;usedV+=sorted[i].v*t;}});
+  let bars='',x=0;
+  takenArr.forEach((t,i)=>{
+    if(t&&t>0){
+      const bw=(sorted[i].w*t/W)*(sw-4),ic=C.items[i%C.items.length];
+      bars+=`<rect x="${2+x}" y="3" width="${bw}" height="${sh-26}" rx="3" fill="${ic}" opacity=".9"/>`;
+      if(bw>16) bars+=`<text x="${2+x+bw/2}" y="${(sh-26)/2+8}" text-anchor="middle" font-size="12" fill="#fff" font-weight="700">${i+1}</text>`;
+      x+=bw;
+    }
+  });
+  const ff=Math.min(usedW/W,1);
+  $(id).innerHTML=`<svg width="100%" viewBox="0 0 ${sw} ${sh}" xmlns="http://www.w3.org/2000/svg">
+    <rect x="1" y="2" width="${sw-2}" height="${sh-24}" rx="5" fill="rgba(255,255,255,.03)" stroke="${borderCol}" stroke-width="1.5" stroke-opacity=".6"/>
+    ${bars}
+    <rect x="1" y="${sh-18}" width="${sw-2}" height="6" rx="3" fill="rgba(255,255,255,.06)" stroke="rgba(255,255,255,.12)" stroke-width="1"/>
+    <rect x="1" y="${sh-18}" width="${Math.max(0,ff*(sw-2))}" height="6" rx="3" fill="${borderCol}" opacity=".75"/>
+    <text x="3" y="${sh-1}" font-size="11" fill="${borderCol}" font-weight="700" font-family="'Courier New',monospace">${usedV.toFixed(1)} val</text>
+    <text x="${sw-3}" y="${sh-1}" text-anchor="end" font-size="11" fill="rgba(255,255,255,.4)" font-family="'Courier New',monospace">${usedW.toFixed(1)}/${W}</text>
+  </svg>`;
+}
+
+/* ═══ FRAC BARS ═══ */
+function renderFracBars(s){
+  const{sorted,fState,activeRow,type}=s;
+  if(!sorted||fState.every(v=>v===null)){$('f-bars').innerHTML='<div class="ph">—</div>';return;}
+  $('f-bars').innerHTML=sorted.map((it,i)=>{
+    const t=fState[i],pct=t===null?0:t*100;
+    const isCur=i===activeRow&&type==='frac-item';
+    const ic=C.items[i%C.items.length];
+    const fillCol=isCur?C.cyan:t===0?C.red:ic;
+    const textCol=t===0?C.red:t===null?'var(--text3)':C.blue;
+    const label=t===null?'—':t===0?'✗':`${pct.toFixed(1)}%`;
+    return `<div class="fbar-row" style="${isCur?`outline:1px solid ${C.cyan};border-radius:3px;background:rgba(0,239,192,.07)`:''};padding:2px 0;">
+      <span class="fbar-idx" style="color:${ic}">${i+1}</span>
+      <div class="fbar-outer"><div class="fbar-fill" style="width:${Math.max(0,pct)}%;background:${fillCol}">${pct>18?label:''}</div></div>
+      <span class="fbar-pct" style="color:${textCol}">${label}</span>
+    </div>`;
+  }).join('');
+}
+
+/* ═══ DP TABLE ═══ */
+function renderDP(s){
+  const wrap=$('z-dp');
+  if(!s.dpReveal){wrap.innerHTML='<div class="ph">DP table appears in 0/1 phase.</div>';return;}
+  const dp=s.dpReveal,{sorted,dpFull,type,dpRow}=s;
+  const isBacktrack=type==='zero-backtrack'||type==='final';
+  const isDP=type==='zero-dp'&&dpRow>0;
+  const btPath=new Set();const btItems=[];
+  if(isBacktrack&&dpFull){
+    let w=capacity;
+    for(let i=sorted.length;i>0;i--){
+      btPath.add(`${i},${w}`);
+      if(dpFull[i][w]!==dpFull[i-1][w]){btItems.push({i,item:sorted[i-1],w});w-=sorted[i-1].w;}
+    }
+    btPath.add('0,0');
+  }
+  const dpCol=s.dpCol??-1,allRows=dp.length,startRow=Math.max(0,allRows-18);
+  let html='';
+  if(isDP){
+    const w=dpCol,it=sorted[dpRow-1];
+    const skipVal=dpFull[dpRow-1]?.[w]??0,canTake=it.w<=w;
+    const takeVal=canTake?(dpFull[dpRow-1]?.[w-it.w]??0)+it.v:null;
+    const took=canTake&&takeVal>skipVal;
+    const verdict=!canTake?`<span style="color:var(--red)">Too heavy (${it.w}>${w}) → copy $${skipVal}</span>`
+      :took?`<span style="color:var(--green)">✓ TAKE $${takeVal} > SKIP $${skipVal}</span>`
+      :`<span style="color:var(--blue)">⏭ SKIP $${skipVal} ≥ TAKE $${takeVal??0}</span>`;
+    html+=`<div style="font-family:var(--mono);font-size:11px;padding:7px 10px;background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius);margin-bottom:6px;">Row ${dpRow} · Col w=${w} · Item ${dpRow}: <strong style="color:var(--cyan)">${it.w}kg $${it.v}</strong> · ${verdict}</div>`;
+  }else if(isBacktrack){
+    html+=`<div style="font-family:var(--mono);font-size:11px;padding:7px 10px;background:rgba(212,184,255,.07);border:1px solid rgba(212,184,255,.3);border-radius:var(--radius);margin-bottom:6px;"><span style="color:var(--purple)">Backtrack from dp[${sorted.length}][${capacity}]=${s.zr.totalVal}.</span> Purple = chosen path. ${btItems.length} items selected.</div>`;
+  }
+  if(startRow>0) html+=`<div style="font-family:var(--mono);font-size:10px;color:var(--text4);text-align:center;margin-bottom:4px;">… rows 0–${startRow-1} hidden …</div>`;
+  let tbl=`<div class="dp-scroll"><table class="dptbl"><thead><tr><th class="th-r">Item ↓ / w →</th>`;
+  for(let w=0;w<=capacity;w++){
+    const isCap=w===capacity,isFocus=isDP&&w===dpCol;
+    tbl+=`<th style="${isFocus?'color:var(--cyan);border-bottom:2px solid var(--cyan);':isCap?'color:var(--amber);font-weight:900;':''}">${w}${isCap?'*':''}</th>`;
+  }
+  tbl+='</tr></thead><tbody>';
+  for(let i=startRow;i<allRows;i++){
+    const isCur=i===dpRow&&isDP;
+    const isDone=isBacktrack||type==='final'||(dpRow>0&&i<dpRow);
+    const isBt=isBacktrack&&btItems.some(b=>b.i===i);
+    const isSelected=btItems.some(b=>b.i===i);
+    const rlc=isCur?'td-r tdr-cur':isBt?'td-r tdr-bt':isDone?'td-r tdr-done':'td-r';
+    const lbl=i===0?'∅ base':`Item ${i}: ${sorted[i-1]?.w}kg $${sorted[i-1]?.v}${isSelected?' ✓':''}`;
+    tbl+=`<tr><td class="${rlc}">${lbl}</td>`;
+    for(let w=0;w<=capacity;w++){
+      const val=dp[i]?.[w]??0;
+      let cls='dp-z';
+      if(isBacktrack){cls=btPath.has(`${i},${w}`)?'dp-bt':'dp-done';}
+      else if(isCur&&i>0){
+        if(w===dpCol) cls='dp-cur';
+        else if(sorted[i-1]?.w>w) cls='dp-z';
+        else if(dp[i][w]>(dp[i-1]?.[w]??0)) cls='dp-take';
+        else cls=val>0?'dp-skip':'dp-z';
+      }else if(isDone){cls='dp-done';}
+      const tip=isCur&&i>0&&w>0?`dp[${i}][${w}]=max(skip=${dp[i-1]?.[w]??0},${sorted[i-1]?.w<=w?`take=${(dp[i-1]?.[w-sorted[i-1].w]??0)+sorted[i-1].v}`:'too heavy'})`:null;
+      tbl+=`<td class="${cls}"${tip?` data-tip="${tip}"`:''}>${val||'0'}</td>`;
+    }
+    tbl+='</tr>';
+  }
+  tbl+='</tbody></table></div>';
+  wrap.innerHTML=html+tbl;
+}
+
+/* ═══ OVERLAP DEMO ═══ */
+function showOverlapDemoAuto(s){
+  if(!s||!s.dpReveal||!s.sorted)return;
+  const dp=s.dpReveal,sorted=s.sorted;
+  const capShow=Math.min(capacity,12),n=Math.min(sorted.length,6);
+  const refCount={};
+  for(let i=1;i<=Math.min(sorted.length,n);i++){
+    for(let w=0;w<=capShow;w++){
+      const sk=`${i-1},${w}`;refCount[sk]=(refCount[sk]||0)+1;
+      if(sorted[i-1].w<=w){const tk=`${i-1},${w-sorted[i-1].w}`;refCount[tk]=(refCount[tk]||0)+1;}
+    }
+  }
+  let html=`<div class="dp-subprob-note"><strong style="color:var(--purple)">Overlapping Subproblems:</strong> Purple cells are referenced by multiple cells below. Without memoization, recomputed <strong>2ⁿ</strong> times. DP stores each once → O(n·W) instead of O(2ⁿ).</div>
+  <div class="dp-scroll"><table class="dptbl"><thead><tr><th class="th-r">Item ↓ / w →</th>`;
+  for(let w=0;w<=capShow;w++) html+=`<th>${w}</th>`;
+  html+='</tr></thead><tbody>';
+  for(let i=0;i<Math.min(dp.length,n+1);i++){
+    html+=`<tr><td class="td-r">${i===0?'∅ base':`Item ${i}: ${sorted[i-1]?.w}kg`}</td>`;
+    for(let w=0;w<=capShow;w++){
+      const val=dp[i]?.[w]??0,refs=refCount[`${i},${w}`]||0;
+      let cls=refs>1?'dp-overlap':refs===1&&val>0?'dp-skip':val>0?'dp-done':'dp-z';
+      html+=`<td class="${cls}"${refs>0?` data-tip="Used ${refs}× as subproblem"`:''}${refs>1?' style="position:relative"':''}>${refs>1?`${val}<span style="font-size:8px;vertical-align:super;color:var(--purple)">×${refs}</span>`:val||'0'}</td>`;
+    }
+    html+='</tr>';
+  }
+  html+='</tbody></table></div>';
+  html+=`<div style="display:flex;gap:10px;margin-top:6px;flex-wrap:wrap;font-family:var(--mono);font-size:11px;color:var(--text2);">
+    <span style="color:var(--purple)">■ Purple ×N = referenced N times</span>
+    <span style="color:var(--blue)">■ Blue = referenced once</span>
+    <span style="color:var(--amber)">■ Amber = computed, not referenced</span>
+  </div>`;
+  // update both in-page and tab versions
+  const od=$('overlap-demo-tab');
+  if(od) od.innerHTML=html;
+}
+
+/* ═══ COUNTEREXAMPLE ═══ */
+function renderCounterexample(){
+  const sorted=[...items].map((it,i)=>({...it,ratio:it.v/it.w})).sort((a,b)=>b.ratio-a.ratio);
+  const fr=fracKnapsack(sorted,capacity),zr=zeroDP(sorted,capacity);
+  let greedyTrace='',greedyVal=0,greedyRem=capacity;
+  sorted.forEach((it,i)=>{
+    if(greedyRem>=it.w){greedyTrace+=`<div class="cex-step cs-take">✓ Take item ${i+1} (w=${it.w}, v=${it.v}, ratio=${it.ratio.toFixed(2)}) +${it.v}</div>`;greedyVal+=it.v;greedyRem-=it.w;}
+    else greedyTrace+=`<div class="cex-step cs-skip">✗ Skip item ${i+1} (w=${it.w} > rem=${greedyRem})</div>`;
+  });
+  let dpTrace='';
+  zr.taken.forEach((t,i)=>{
+    if(t) dpTrace+=`<div class="cex-step cs-take">✓ Take item ${i+1} (w=${sorted[i].w}, v=${sorted[i].v})</div>`;
+    else dpTrace+=`<div class="cex-step cs-skip">✗ Skip item ${i+1}</div>`;
+  });
+  $('cex-container').innerHTML=`
+    <div style="font-family:var(--mono);font-size:12px;padding:10px 14px;background:rgba(255,138,138,.08);border:1px solid rgba(255,138,138,.3);border-radius:var(--radius);margin-bottom:10px;line-height:1.8;">
+      <strong style="color:var(--red)">Why greedy fails for 0/1:</strong> Greedy picks the highest V/W ratio item first. But when items can't be split, taking one high-ratio item may block a better <em>combination</em> of items.
+    </div>
+    <div class="cex-grid">
+      <div class="cex-col cex-wrong"><div class="cex-head">❌ Greedy (0/1 — wrong!)</div><div class="cex-body">${greedyTrace}</div><div class="cex-val" style="color:var(--red)">Value: ${greedyVal}</div></div>
+      <div class="cex-col cex-right"><div class="cex-head">✅ DP Optimal (correct)</div><div class="cex-body">${dpTrace}</div><div class="cex-val" style="color:var(--green)">Value: ${zr.totalVal}</div></div>
+    </div>
+    <div style="margin-top:10px;padding:10px 14px;background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius);font-family:var(--mono);font-size:12px;color:var(--text2);">
+      Greedy: <span style="color:var(--red);font-weight:700">${greedyVal}</span> &nbsp;|&nbsp; DP optimal: <span style="color:var(--green);font-weight:700">${zr.totalVal}</span> &nbsp;|&nbsp; Loss: <span style="color:var(--amber);font-weight:700">−${zr.totalVal-greedyVal} (${(((zr.totalVal-greedyVal)/zr.totalVal)*100).toFixed(1)}% suboptimal)</span>
+    </div>
+    <div style="margin-top:8px;padding:10px 14px;background:rgba(110,198,255,.06);border:1px solid rgba(110,198,255,.2);border-radius:var(--radius);font-family:var(--mono);font-size:12px;color:var(--text2);">
+      <strong style="color:var(--blue)">Fractional value: ${fr.totalVal.toFixed(2)}</strong> — fractional can split items → always ≥ 0/1 value.
+    </div>`;
+}
+
+/* ═══ WORST CASE ═══ */
+function renderWorstCase(){
+  const n=items.length,W=capacity,totalCells=n*(W+1);
+  $('worst-container').innerHTML=`<div class="worst-callout">
+    <span class="wc-title">💥 WORST CASE: All items have w = W = ${W}</span>
+    Every cell dp[i][w] at w=W must compute max(skip,take). No early pruning possible. The DP evaluates all ${n}×${W+1}=${totalCells} cells.<br><br>
+    <strong>O(n·W) = O(${n}×${W}) = ${totalCells} operations.</strong><br><br>
+    If W were doubled to ${2*W}: cells = ${n*(2*W+1)}. This pseudo-polynomial scaling means large W values make DP slow (e.g. W=2ⁿ → exponential).
+  </div>`;
+}
+
+/* ═══ SORT IMPACT ═══ */
+function computeSortImpact(){
+  if(!items.length)return;
+  const sorted=items.map((it,i)=>({...it,ratio:it.v/it.w})).sort((a,b)=>b.ratio-a.ratio);
+  const unsorted=items.map((it,i)=>({...it,ratio:it.v/it.w}));
+  const frSorted=fracKnapsack(sorted,capacity),frUnsorted=fracKnapsack(unsorted,capacity);
+  const diff=frSorted.totalVal-frUnsorted.totalVal;
+  let sortedTrace='',unsortedTrace='',rem1=capacity,rem2=capacity;
+  sorted.forEach((it,i)=>{
+    if(rem1<=0){sortedTrace+=`<div style="color:var(--text4)">Item ${i+1}: bag full</div>`;return;}
+    if(it.w<=rem1){sortedTrace+=`<div style="color:var(--green)">✓ Item ${i+1}(r=${it.ratio.toFixed(2)}): 100%, rem ${rem1}→${rem1-it.w}</div>`;rem1-=it.w;}
+    else{const f=rem1/it.w;sortedTrace+=`<div style="color:var(--blue)">~ Item ${i+1}(r=${it.ratio.toFixed(2)}): ${(f*100).toFixed(0)}%</div>`;rem1=0;}
+  });
+  unsorted.forEach((it,i)=>{
+    if(rem2<=0){unsortedTrace+=`<div style="color:var(--text4)">Item ${i+1}: bag full</div>`;return;}
+    if(it.w<=rem2){unsortedTrace+=`<div style="color:var(--green)">✓ Item ${i+1}(r=${it.ratio.toFixed(2)}): 100%, rem ${rem2}→${rem2-it.w}</div>`;rem2-=it.w;}
+    else{const f=rem2/it.w;unsortedTrace+=`<div style="color:var(--blue)">~ Item ${i+1}(r=${it.ratio.toFixed(2)}): ${(f*100).toFixed(0)}%</div>`;rem2=0;}
+  });
+  const html=`
+    <div style="font-family:var(--mono);font-size:12px;padding:10px 14px;background:rgba(110,198,255,.07);border:1px solid rgba(110,198,255,.25);border-radius:var(--radius);margin-bottom:10px;line-height:1.7;">
+      <strong style="color:var(--text)">Why sorting is essential for Fractional Knapsack:</strong><br>
+      Greedy must process items in descending V/W ratio order. Taking a low-ratio item early wastes space.
+    </div>
+    <div class="impact-row">
+      <div class="impact-col ic-sorted"><div class="ic-head">✅ With Sort (Correct)</div><div class="ic-body">${sortedTrace}</div><div style="font-family:var(--mono);font-size:20px;font-weight:700;color:var(--green);margin-top:6px;">${frSorted.totalVal.toFixed(2)}</div></div>
+      <div class="impact-col ic-unsorted"><div class="ic-head">❌ Without Sort (Suboptimal)</div><div class="ic-body">${unsortedTrace}</div><div style="font-family:var(--mono);font-size:20px;font-weight:700;color:var(--red);margin-top:6px;">${frUnsorted.totalVal.toFixed(2)}</div></div>
+    </div>
+    <div style="margin-top:8px;padding:8px 12px;background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius);font-family:var(--mono);font-size:12px;color:${diff<0.01?'var(--cyan)':'var(--amber)'};">
+      ${diff<0.01?'✓ Same result — try the Counterexample preset to see a clear difference.':`⚠ Loss from skipping sort: −${diff.toFixed(2)} (${((diff/frSorted.totalVal)*100).toFixed(1)}% suboptimal)`}
+    </div>`;
+  const tab=$('sort-impact-panel-tab');
+  if(tab) tab.innerHTML=html;
+}
+
+/* ═══ COMPARISON ═══ */
+function renderCmp(s){
+  const wrap=$('cmp');
+  if(s.type==='sort'||s.type==='intro'||s.type==='frac-item'){wrap.innerHTML='<div class="ph">Comparison appears after both algorithms complete.</div>';return;}
+  const fv=s.fr.totalVal,zv=s.zr.totalVal,mx=Math.max(fv,zv,1);
+  const showZ=s.type==='zero-backtrack'||s.type==='final'||s.type==='zero-dp';
+  const diff=fv-zv;
+  wrap.innerHTML=`
+    <div class="cmp-row"><span class="cmp-nm" style="color:${C.blue}">Fractional</span><div class="cmp-bw"><div class="cmp-bf" style="width:${(fv/mx*100).toFixed(1)}%;background:${C.blue}">${fv.toFixed(1)}</div></div><span class="cmp-v" style="color:${C.blue}">${fv.toFixed(2)}</span></div>
+    <div class="cmp-row"><span class="cmp-nm" style="color:${C.amber}">0/1 (DP)</span><div class="cmp-bw"><div class="cmp-bf" style="width:${showZ?(zv/mx*100).toFixed(1):0}%;background:${C.amber}">${showZ?zv:''}</div></div><span class="cmp-v" style="color:${C.amber}">${showZ?zv:'—'}</span></div>
+    ${showZ?`<div style="margin-top:8px;padding:9px 12px;background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius);font-family:var(--mono);font-size:12px;color:var(--text2);">Fractional advantage: <span style="color:${diff>0.01?C.cyan:C.green}">+${diff.toFixed(2)}</span>${diff<0.01?`<span style="color:${C.green}"> — Equal! Integer solution perfectly fills the bag.</span>`:''}</div>`:''}`;
+}
+
+/* ═══ HISTORY ═══ */
+function addHistory(idx,s){
+  const entry={idx,phase:s.phase,text:s.frac_exp.slice(0,55)+(s.frac_exp.length>55?'…':''),type:s.type};
+  history.push(entry);
+  if(history.length>30) history.shift();
+  renderHistory(idx);
+}
+function renderHistory(curIdx){
+  const tbody=$('hist-body');
+  if(!history.length){tbody.innerHTML='<tr><td colspan="3" style="text-align:center;color:var(--text4);padding:10px">No history</td></tr>';return;}
+  tbody.innerHTML=history.map(h=>{
+    let cls='';
+    if(h.type==='sort') cls='h-sort';
+    else if(h.type==='frac-item'||h.type==='frac-done') cls='h-frac';
+    else if(h.type==='zero-dp') cls='h-zero';
+    else if(h.type==='final') cls='h-both';
+    else if(h.type==='zero-backtrack') cls='h-bt';
+    return `<tr class="${h.idx===curIdx?'h-cur':''}" onclick="jumpTo(${h.idx})">
+      <td class="${cls}">${h.idx+1}</td><td class="${cls}">${h.phase}</td>
+      <td class="${cls}" style="max-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${h.text}</td>
+    </tr>`;
+  }).join('');
+  const wrap=tbody.closest('.hist-wrap');
+  if(wrap) wrap.scrollTop=wrap.scrollHeight;
+}
+function jumpTo(idx){if(idx<0||idx>=steps.length)return;pausePlay();cur=idx;renderStep(idx);updateProg();}
+
+/* ═══ PLAYBACK ═══ */
+function updateProg(){
+  const tot=steps.length,c=cur+1;
+  $('step-fill').style.width=(tot>0?c/tot*100:0)+'%';
+  $('step-counter').textContent=`${c} / ${tot}`;
+  $('step-phase').textContent=steps[cur]?.phase||'';
+  $('btn-step').disabled=cur>=tot-1;
+}
+function stepFwd(){if(cur<steps.length-1){cur++;renderStep(cur);updateProg();if(cur===steps.length-1){pausePlay();setStatus('done');}}}
+function getSpdMs(){const v=parseInt($('sl-spd').value);return[4000,2000,1200,600,400,250,160,100][v-1]||600;}
+function startPlay(){if(cur>=steps.length-1)return;playing=true;$('btn-play').disabled=true;$('btn-pause').disabled=false;setStatus('playing');tick();}
+function pausePlay(){playing=false;clearTimeout(timer);$('btn-play').disabled=(cur>=steps.length-1);$('btn-pause').disabled=true;if(built&&cur>=0&&cur<steps.length-1)setStatus('paused');}
+function tick(){if(!playing)return;if(cur>=steps.length-1){pausePlay();setStatus('done');return;}stepFwd();timer=setTimeout(tick,getSpdMs());}
+function setStatus(s){const el=$('status-badge');el.className='topbar-status status-'+s;const labels={idle:'● IDLE',ready:'● READY',playing:'● PLAYING',paused:'◐ PAUSED',done:'✓ DONE'};el.textContent=labels[s]||s.toUpperCase();}
+
+function resetAll(keepItems=true){
+  pausePlay();built=false;steps=[];cur=-1;history=[];
+  $('step-counter').textContent='— / —';$('step-fill').style.width='0%';$('step-phase').textContent='Build steps to begin';
+  $('exp-frac').textContent='Load items and click Build Steps to begin.';$('exp-zero').textContent='Build dp[i][w] = best value using first i items with capacity w.';$('exp-phase-lbl').textContent='';
+  $('exp-frac-f').style.display='none';$('exp-zero-f').style.display='none';
+  ['st-sort-cmp','st-sort-swaps','st-frac-items','st-dp-cells','st-bt-steps','st-total-ops'].forEach(id=>$(id).textContent='0');
+  ['st-frac-val','st-zero-val'].forEach(id=>$(id).textContent='—');
+  $('f-tbl').innerHTML='<div class="ph">Build steps to begin.</div>';$('z-tbl').innerHTML='<div class="ph">Build steps to begin.</div>';
+  $('f-sack').innerHTML='<div class="ph" style="text-align:center;padding:10px">—</div>';$('z-sack').innerHTML='<div class="ph" style="text-align:center;padding:10px">—</div>';
+  $('f-bars').innerHTML='<div class="ph">—</div>';$('z-dp').innerHTML='<div class="ph">DP table appears in 0/1 phase.</div>';
+  $('cmp').innerHTML='<div class="ph">Comparison appears after both algorithms complete.</div>';
+  $('hist-body').innerHTML='<tr><td colspan="3" style="text-align:center;color:var(--text4);padding:10px">No history yet</td></tr>';
+  $('sort-section').style.display='none';
+  const od=$('overlap-demo-tab');if(od) od.innerHTML='<div class="ph">Reach the DP phase — this panel updates automatically.</div>';
+  liveActualOps={fracCmp:0,dpCells:0};drawBigo();
+  document.querySelectorAll('.pc-line').forEach(el=>el.classList.remove('pc-active'));
+  ['btn-step','btn-play','btn-pause'].forEach(id=>$(id).disabled=true);
+  $('btn-build').textContent='⬡ Build';
+  setStatus(keepItems&&items.length?'ready':'idle');
+}
+
+/* ═══ GROWTH CHART ═══ */
+function onChartN(v){chartMaxN=parseInt(v);$('chart-n-val').textContent=v;drawBigo();}
+function onChartW(v){chartCapacity=parseInt(v);$('chart-w-val').textContent=v;drawBigo();}
+
+function drawBigo(){
+  const canvas=$('bigo');if(!canvas)return;
+  const DPR=window.devicePixelRatio||1,W=canvas.parentElement.clientWidth||500,H=220;
+  canvas.width=W*DPR;canvas.height=H*DPR;canvas.style.width=W+'px';canvas.style.height=H+'px';
+  const ctx=canvas.getContext('2d');ctx.scale(DPR,DPR);
+  const pad={t:20,r:100,b:38,l:58},cw=W-pad.l-pad.r,ch=H-pad.t-pad.b;
+  ctx.clearRect(0,0,W,H);
+  const maxN=chartMaxN||20,capV=chartCapacity||capacity,curN=Math.min(items.length||4,maxN);
+  const showActual=$('chk-actual')?.checked!==false;
+  const showTheory=$('chk-theory')?.checked!==false;
+  const showBF=$('chk-bruteforce')?.checked;
+  const ns=Array.from({length:maxN},(_,i)=>i+1);
+  const zTheory=ns.map(n=>n*capV);
+  const fTheory=ns.map(n=>Math.ceil(n*Math.log2(n+1))+n);
+  const bfCurve=ns.map(n=>Math.pow(2,n));
+  const zActual=ns.map(n=>n*(capV+1));
+  const fActual=ns.map(n=>(n>1?Math.round(n*Math.log2(n)):1)+n);
+  const allVals=[...zTheory,...fTheory,...(showBF?bfCurve.filter(v=>v<1e7):[])];
+  const maxOps=Math.max(...allVals.filter(v=>isFinite(v)),1);
+  const tx=n=>pad.l+((n-1)/(maxN-1))*cw;
+  const ty=ops=>pad.t+ch-Math.min(ops/maxOps,1)*ch;
+  for(let i=0;i<=4;i++){
+    const y=pad.t+(i/4)*ch;
+    ctx.strokeStyle='rgba(58,72,120,.8)';ctx.lineWidth=.6;ctx.beginPath();ctx.moveTo(pad.l,y);ctx.lineTo(pad.l+cw,y);ctx.stroke();
+    const v=Math.round((1-i/4)*maxOps);
+    ctx.fillStyle='#5a6ea0';ctx.font=`10px 'Courier New',monospace`;ctx.textAlign='right';ctx.fillText(v>999?(v/1000).toFixed(1)+'k':v,pad.l-4,y+3);
+  }
+  for(let i=0;i<maxN;i+=Math.max(1,Math.floor(maxN/8))){
+    const x=tx(i+1);ctx.strokeStyle='rgba(58,72,120,.4)';ctx.lineWidth=.5;ctx.beginPath();ctx.moveTo(x,pad.t);ctx.lineTo(x,pad.t+ch);ctx.stroke();
+    ctx.fillStyle='#5a6ea0';ctx.textAlign='center';ctx.font=`10px 'Courier New',monospace`;ctx.fillText(i+1,x,pad.t+ch+13);
+  }
+  ctx.setLineDash([]);
+  if(showBF){
+    ctx.beginPath();ctx.strokeStyle=C.red;ctx.lineWidth=2;
+    ns.forEach((n,i)=>{if(bfCurve[i]>maxOps*1.02)return;const x=tx(n),y=ty(bfCurve[i]);i===0?ctx.moveTo(x,y):ctx.lineTo(x,y);});
+    ctx.stroke();ctx.fillStyle=C.red;ctx.font=`9px 'Courier New',monospace`;ctx.textAlign='left';ctx.fillText('2ⁿ',tx(maxN)+5,ty(bfCurve[Math.min(maxN-1,20)])+3);
+    $('bf-legend').style.display='flex';
+  }else{$('bf-legend').style.display='none';}
+  if(showTheory){
+    ctx.setLineDash([5,4]);
+    ctx.beginPath();ctx.strokeStyle=C.amber;ctx.lineWidth=1.5;ns.forEach((n,i)=>{const x=tx(n),y=ty(zTheory[i]);i===0?ctx.moveTo(x,y):ctx.lineTo(x,y)});ctx.stroke();
+    ctx.beginPath();ctx.strokeStyle=C.blue;ctx.lineWidth=1.5;ns.forEach((n,i)=>{const x=tx(n),y=ty(fTheory[i]);i===0?ctx.moveTo(x,y):ctx.lineTo(x,y)});ctx.stroke();
+    ctx.setLineDash([]);
+  }
+  if(showActual){
+    ctx.setLineDash([]);
+    ctx.beginPath();ctx.strokeStyle=C.amber;ctx.lineWidth=2.5;ns.forEach((n,i)=>{const x=tx(n),y=ty(zActual[i]);i===0?ctx.moveTo(x,y):ctx.lineTo(x,y)});ctx.stroke();
+    ctx.beginPath();ctx.strokeStyle=C.blue;ctx.lineWidth=2;ns.forEach((n,i)=>{const x=tx(n),y=ty(fActual[i]);i===0?ctx.moveTo(x,y):ctx.lineTo(x,y)});ctx.stroke();
+  }
+  ctx.setLineDash([]);ctx.font=`10px 'Courier New',monospace`;ctx.textAlign='left';
+  if(showActual||showTheory){
+    ctx.fillStyle=C.amber;ctx.fillText('O(n·W) dp',tx(maxN)+5,ty(zTheory[maxN-1])+3);
+    ctx.fillStyle=C.blue;ctx.fillText('O(n logn)',tx(maxN)+5,ty(fTheory[maxN-1])+3);
+  }
+  ctx.fillStyle='#7a8ec0';ctx.textAlign='center';ctx.fillText('n (items)',pad.l+cw/2,H-2);
+  ctx.save();ctx.translate(12,pad.t+ch/2);ctx.rotate(-Math.PI/2);ctx.fillText('ops',0,0);ctx.restore();
+  if(curN>=1&&curN<=maxN){
+    const cx=tx(curN);
+    ctx.save();ctx.strokeStyle='rgba(0,239,192,.5)';ctx.lineWidth=1.5;ctx.setLineDash([3,3]);ctx.beginPath();ctx.moveTo(cx,pad.t);ctx.lineTo(cx,pad.t+ch);ctx.stroke();ctx.setLineDash([]);ctx.restore();
+    ctx.fillStyle=C.cyan;ctx.font=`9px 'Courier New',monospace`;ctx.textAlign='center';ctx.fillText(`n=${curN}`,cx,pad.t-4);
+    const zy=ty(zActual[curN-1]),fy=ty(fActual[curN-1]);
+    ctx.beginPath();ctx.arc(cx,zy,5,0,Math.PI*2);ctx.fillStyle=C.amber;ctx.fill();
+    ctx.beginPath();ctx.arc(cx,fy,4,0,Math.PI*2);ctx.fillStyle=C.blue;ctx.fill();
+  }
+  if(liveActualOps.dpCells>0&&curN>=1&&curN<=maxN){
+    const cx=tx(curN),liveY=ty(Math.min(liveActualOps.dpCells,maxOps));
+    ctx.save();ctx.shadowColor=C.cyan;ctx.shadowBlur=8;ctx.beginPath();ctx.arc(cx,liveY,7,0,Math.PI*2);ctx.fillStyle=C.cyan;ctx.fill();ctx.restore();
+    ctx.fillStyle=C.cyan;ctx.font=`bold 9px 'Courier New',monospace`;ctx.textAlign='center';ctx.fillText(`LIVE:${liveActualOps.dpCells}`,cx,liveY-10);
+  }
+  if(liveActualOps.fracCmp>0&&curN>=1&&curN<=maxN){
+    const cx=tx(curN),liveY2=ty(Math.min(liveActualOps.fracCmp,maxOps));
+    ctx.save();ctx.shadowColor='#fff';ctx.shadowBlur=6;ctx.beginPath();ctx.arc(cx,liveY2,5,0,Math.PI*2);ctx.fillStyle='#fff';ctx.fill();ctx.restore();
+  }
+}
+
+/* ═══ MISC ═══ */
+function toggleEdu(bodyId,toggleId){const b=$(bodyId),t=$(toggleId);const open=b.classList.toggle('open');t.classList.toggle('open',open);}
+function onCapInput(val){const v=parseInt(val);if(!v||v<1)return;capacity=v;$('cap-badge').textContent=`W = ${v}`;$('pc-cap-f').textContent=v;drawBigo();computeSortImpact();}
+function onItemsInput(val){const lines=val.trim().split('\n');const parsed=lines.map(l=>l.trim().split(/[,\s]+/).map(Number)).filter(p=>p.length>=2&&!isNaN(p[0])&&!isNaN(p[1])&&p[0]>0);if(!parsed.length)return;items=parsed.map(([w,v])=>({w,v}));drawBigo();}
+
+$('sl-spd').addEventListener('input',function(){const labels=['0.25×','0.5×','0.75×','1×','1.5×','2×','3×','4×'];$('spd-val').textContent=labels[this.value-1]||'1×';});
+
+loadPreset(0);
+setTimeout(drawBigo,100);
+window.addEventListener('resize',drawBigo);
+</script>
+</body>
+</html>
